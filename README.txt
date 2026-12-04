@@ -7,7 +7,8 @@ WHAT IS INCLUDED
 - index.html: homepage and storefront
 - assets/style.css: responsive typography, layout and visual styling
 - assets/store.js: yarn catalogue, search, fibre/weight filters, sorting, demo bag, WhatsApp enquiry and colour game
-- assets/goknottiness-wordmark.webp and goknottiness-mark.webp: supplied Goknottiness logo files
+- assets/goknottiness-mark.webp: GK logo mark
+- assets/goknottiness-wordmark.png: Goknottiness brand wordmark, displayed separately from the GK mark
 
 CATALOGUE SOURCE AND ACCURACY
 The first 24 yarn entries are transcribed from the public Ganga Acrowools collection page at:

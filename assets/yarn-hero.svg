@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" role="img" aria-labelledby="title description">
+  <title id="title">Colorful yarn and knitting needles</title>
+  <desc id="description">Three soft balls of yarn in teal, mustard and coral with knitting needles.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f8f2e7"/>
+      <stop offset="1" stop-color="#e7ddd0"/>
+    </linearGradient>
+    <radialGradient id="teal" cx=".35" cy=".3">
+      <stop stop-color="#3b7b7c"/>
+      <stop offset="1" stop-color="#0b3747"/>
+    </radialGradient>
+    <radialGradient id="mustard" cx=".35" cy=".28">
+      <stop stop-color="#ffe18b"/>
+      <stop offset="1" stop-color="#e6a92e"/>
+    </radialGradient>
+    <radialGradient id="coral" cx=".35" cy=".3">
+      <stop stop-color="#e69d89"/>
+      <stop offset="1" stop-color="#b75e4c"/>
+    </radialGradient>
+    <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.5">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
+      <feOffset dy="18"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope=".18"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="ball-teal"><circle cx="480" cy="570" r="248"/></clipPath>
+    <clipPath id="ball-mustard"><circle cx="825" cy="680" r="180"/></clipPath>
+    <clipPath id="ball-coral"><circle cx="310" cy="780" r="135"/></clipPath>
+  </defs>
+  <rect width="1200" height="1000" fill="url(#background)"/>
+  <circle cx="600" cy="490" r="410" fill="#ffffff" opacity=".3"/>
+  <g filter="url(#shadow)">
+    <circle cx="480" cy="570" r="248" fill="url(#teal)"/>
+    <circle cx="825" cy="680" r="180" fill="url(#mustard)"/>
+    <circle cx="310" cy="780" r="135" fill="url(#coral)"/>
+  </g>
+  <g clip-path="url(#ball-teal)" fill="none" stroke="#8bb1a9" stroke-linecap="round" opacity=".56">
+    <path d="M228 360c270 48 270 360 518 418M195 418c280 0 315 309 575 365M175 485c295-33 328 275 604 319M170 557c300-64 339 230 615 269M192 638c270-85 331 172 569 229M230 715c219-90 310 113 507 183" stroke-width="11"/>
+    <path d="M690 358c-242 86-218 337-464 450M736 414c-269 65-266 303-512 423M760 492c-278 37-292 260-526 373M766 570c-285 1-306 213-523 325M740 653c-265-28-293 163-476 262" stroke-width="8"/>
+    <path d="M345 327c-46 191 248 246 278 438M413 320c-40 176 215 235 270 433M488 320c-26 168 171 223 249 415M562 337c-6 153 126 210 203 379" stroke-width="6"/>
+  </g>
+  <g clip-path="url(#ball-mustard)" fill="none" stroke="#fff0bd" stroke-linecap="round" opacity=".72">
+    <path d="M674 590c198 12 224 204 390 251M656 644c185-18 223 158 377 210M662 705c166-43 203 107 342 168M691 765c139-55 174 61 282 124M986 545c-160 66-170 220-330 299M1018 600c-161 50-180 175-333 251M1027 665c-151 34-171 130-307 197" stroke-width="9"/>
+  </g>
+  <g clip-path="url(#ball-coral)" fill="none" stroke="#f8c3a9" stroke-linecap="round" opacity=".7">
+    <path d="M203 741c132-1 137 117 248 157M190 787c120-22 135 82 229 125M202 839c105-35 117 47 190 84M419 713c-97 49-104 135-201 187M443 759c-90 39-102 99-192 151" stroke-width="8"/>
+  </g>
+  <g stroke="#d7a64b" stroke-width="10" stroke-linecap="round">
+    <path d="M725 185 1030 500"/>
+    <path d="m765 150 305 315"/>
+  </g>
+  <g fill="#0b3747">
+    <circle cx="717" cy="178" r="10"/>
+    <circle cx="757" cy="142" r="10"/>
+  </g>
+  <path d="M169 250c72-88 151-126 242-133" fill="none" stroke="#b75e4c" stroke-width="5" stroke-dasharray="3 15" stroke-linecap="round" opacity=".6"/>
+  <path d="M965 842c34-43 75-73 123-89" fill="none" stroke="#0b3747" stroke-width="5" stroke-dasharray="3 15" stroke-linecap="round" opacity=".4"/>
+</svg>
