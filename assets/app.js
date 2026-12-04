@@ -6,6 +6,7 @@ const inr=n=>"₹"+n.toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- catalogue ---------- */
+const HUES=[352,200,28,168,265,45,330,150,12,222,95,305];
 const P=[
 ["Desire Knitting Yarn","Medium","Acrylic","100% Acrylic",130,56,1],
 ["Olivia Double Knit Yarn","Light","Acrylic","100% Acrylic",130,60,1],
@@ -31,19 +32,19 @@ const P=[
 ["Baby Pearl Knitting Yarn","Super Fine","Acrylic","100% Acrylic",40,20,0],
 ["Rangoli Arte Knitting Yarn","Medium","Acrylic","100% Acrylic",130,11,0],
 ["Plush Luxurious Chenille · Pack of 2","Bulky","Polyester","100% Polyester · 2 × 100 g",270,22,0]
-].map((a,i)=>({id:i,name:a[0],weight:a[1],fibre:a[2],blend:a[3],price:a[4],shades:a[5],best:!!a[6],hue:(i*47+12)%360}));
+].map((a,i)=>({id:i,name:a[0],weight:a[1],fibre:a[2],blend:a[3],price:a[4],shades:a[5],best:!!a[6],hue:HUES[i%HUES.length]}));
 const WEIGHTS=[["Super Fine","Delicate details",1],["Fine","Lightweight projects",2],["Light","Everyday crochet",3],["Medium","Versatile favourites",4],["Bulky","Chunky texture",5],["Super Bulky","Big, cosy stitches",6],["Jumbo","Bold statement makes",7]];
 const FIBRES=["All","Acrylic","Cotton","Merino Wool","Polyester","Blend"];
 
 /* ---------- generated yarn art (no external images) ---------- */
-const col=(h,s=70,l=55)=>`hsl(${h} ${s}% ${l}%)`;
+const col=(h,s=62,l=54)=>`hsl(${h} ${s}% ${l}%)`;
 let uid=0;
 function ball(h,pale){
- const id="y"+(uid++),a=col(h,pale?45:75,pale?78:62),b=col(h,80,pale?58:38);
+ const id="y"+(uid++),a=col(h,pale?40:62,pale?80:60),b=col(h,66,pale?60:40);
  return `<svg viewBox="0 0 120 120" role="img" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><ellipse cx="60" cy="108" rx="34" ry="5" fill="#000" opacity=".1"/><circle cx="60" cy="58" r="46" fill="url(#${id})"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"><path d="M18 50c22 16 62 16 84-4"/><path d="M15 66c26 18 70 16 90-6"/><path d="M24 82c20 12 52 12 72-2"/><path d="M30 32c16 12 44 14 62 4"/></g><path d="M100 80c10 6 12 14 4 20" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
 const art=p=>ball(p.hue,p.fibre==="Cotton");
-const shadeHues=p=>Array.from({length:Math.min(p.shades,10)},(_,i)=>(p.hue+i*36+(i%2?20:0))%360);
+const shadeHues=p=>Array.from({length:Math.min(p.shades,10)},(_,i)=>(p.hue+i*28)%360);
 
 /* ---------- state ---------- */
 let state={fibre:"All",weight:"All",q:"",sort:"featured"};
@@ -166,6 +167,7 @@ if("IntersectionObserver" in window){
  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.12});
  $$(".reveal").forEach(el=>io.observe(el));
 }else $$(".reveal").forEach(el=>el.classList.add("in"));
+setTimeout(()=>$$(".reveal").forEach(el=>el.classList.add("in")),1500);
 
 /* ---------- colour game ---------- */
 (()=>{
