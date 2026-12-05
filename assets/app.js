@@ -187,3 +187,24 @@ setTimeout(()=>$$(".reveal").forEach(el=>el.classList.add("in")),1500);
  next();
 })();
 })();
+
+
+/* Scroll-linked continuous yarn reveal */
+(function(){
+  const strand=document.querySelector(".thread-line");
+  if(!strand||!strand.getTotalLength)return;
+  const length=strand.getTotalLength();
+  strand.style.strokeDasharray=String(length);
+  strand.style.strokeDashoffset=String(length);
+  let ticking=false;
+  const update=()=>{
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    const progress=max>0?Math.min(1,Math.max(0,window.scrollY/max)):0;
+    strand.style.strokeDashoffset=String(length*(1-progress));
+    ticking=false;
+  };
+  const onScroll=()=>{if(!ticking){window.requestAnimationFrame(update);ticking=true;}};
+  window.addEventListener("scroll",onScroll,{passive:true});
+  window.addEventListener("resize",update);
+  update();
+})();
