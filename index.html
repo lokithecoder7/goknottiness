@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Goknottiness Yarn & Craft Studio","url":"https://goknottiness.com/","telephone":"+918548091019","address":{"@type":"PostalAddress","streetAddress":"No. 95, 3rd Main Road, Tech City Layout, Celebrity Paradise Layout, Doddathoguru","addressLocality":"Electronic City Phase I, Bengaluru","addressCountry":"IN"},"sameAs":["https://www.instagram.com/goknottiness/"]}</script>
 </head>
 <body>
@@ -26,7 +26,7 @@
 <header class="header" id="header">
   <div class="header-in">
     <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
-    <a class="brand" href="#top" aria-label="Goknottiness home"><img class="brand-word" src="assets/goknottiness-wordmark.png" alt="Goknottiness" width="320" height="34"></a>
+    <a class="brand" href="#top" aria-label="Goknottiness home"><img class="brand-mark" src="assets/goknottiness-mark.webp" alt="" width="48" height="48"><img class="brand-word" src="assets/goknottiness-wordmark.webp" alt="Goknottiness" width="180" height="40"></a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#shop">Shop yarn</a>
       <a href="#craft">By craft</a>
@@ -42,35 +42,51 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main">\n<div class="unravel-thread" aria-hidden="true"><svg viewBox="0 0 1000 5000" preserveAspectRatio="none"><path class="thread-shadow" d="M850 0 C900 360 180 500 170 1050 S850 1450 820 2050 S170 2600 220 3200 S850 3850 760 4450 S350 4800 520 5000"/><path class="thread-line" d="M850 0 C900 360 180 500 170 1050 S850 1450 820 2050 S170 2600 220 3200 S850 3850 760 4450 S350 4800 520 5000"/></svg></div>
 <span id="top"></span>
 <!-- HERO -->
-<section class="hero">
+<section class="hero unravel-hero" id="top">
+  <div class="hero-topline"><span>YARN · CRAFT · CREATE</span><span>MADE FOR MAKERS</span></div>
   <div class="hero-copy reveal">
-    <p class="eyebrow">Yarn &amp; craft studio · Bengaluru</p>
-    <h1>Make room for <em>more creativity.</em></h1>
-    <p class="lead">Beautiful yarns, honest prices and a warm studio to learn, make and share. Pick your fibre, choose your shade and we’ll have it ready.</p>
-    <div class="cta-row"><a class="btn btn-gold" href="#shop">Shop the yarn edit</a><a class="btn btn-ghost" href="#studio">Visit the studio</a></div>
-    <ul class="hero-points"><li>Acrylic · Cotton · Merino</li><li>Order via WhatsApp</li><li>Pick up in Electronic City</li></ul>
+    <p class="eyebrow">Welcome to Goknottiness</p>
+    <h1>A little world,<br><em>woven</em> by you.</h1>
+    <p class="lead">Find beautiful yarns, discover your next project and make something that feels like you.</p>
+    <div class="cta-row"><a class="btn btn-gold" href="#shop">Explore the yarn</a><a class="btn btn-ghost" href="#studio">Visit our studio</a></div>
   </div>
-  <div class="hero-art reveal" aria-hidden="true">
-    <svg viewBox="0 0 520 520" class="hero-svg">
+  <div class="hero-skein reveal" aria-label="Aruvi 100% Cotton yarn with a Goknottiness label">
+    <svg viewBox="0 0 620 760" role="img" aria-labelledby="aruvi-title aruvi-desc">
+      <title id="aruvi-title">Goknottiness Aruvi 100% Cotton yarn</title>
+      <desc id="aruvi-desc">A front-facing cream cotton yarn skein with a deep teal Goknottiness label.</desc>
       <defs>
-        <radialGradient id="g1" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd978"/><stop offset="1" stop-color="#e39a1a"/></radialGradient>
-        <radialGradient id="g2" cx=".35" cy=".3"><stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#d84a47"/></radialGradient>
-        <radialGradient id="g3" cx=".35" cy=".3"><stop offset="0" stop-color="#7fd0c8"/><stop offset="1" stop-color="#1e8a86"/></radialGradient>
-        <radialGradient id="g4" cx=".35" cy=".3"><stop offset="0" stop-color="#d6b5ff"/><stop offset="1" stop-color="#7d55c7"/></radialGradient>
+        <linearGradient id="skeinBase" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset=".48" stop-color="#e8d4b4"/><stop offset="1" stop-color="#c9ad89"/></linearGradient>
+        <linearGradient id="labelBase" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#14506a"/><stop offset="1" stop-color="#082d3a"/></linearGradient>
+        <radialGradient id="skeinLight" cx=".32" cy=".22"><stop stop-color="#fff9eb" stop-opacity=".95"/><stop offset="1" stop-color="#e4ceb0" stop-opacity="0"/></radialGradient>
+        <filter id="skeinShadow" x="-30%" y="-20%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+        <clipPath id="skeinClip"><path d="M140 165Q155 45 310 42Q465 45 480 165L510 585Q500 705 310 710Q120 705 110 585Z"/></clipPath>
       </defs>
-      <circle cx="260" cy="260" r="240" fill="#14506a" opacity=".55"/>
-      <path class="thread" d="M60 430 C 160 330, 120 250, 260 270 S 420 150, 470 90" fill="none" stroke="#f1b83a" stroke-width="3" stroke-dasharray="6 8"/>
-      <g class="ball b1"><circle cx="180" cy="320" r="110" fill="url(#g1)"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"><path d="M82 290c60 40 150 40 205 -10"/><path d="M76 330c70 50 160 45 215 -15"/><path d="M95 380c60 30 120 30 170 0"/><path d="M110 240c40 30 100 40 150 20"/></g></g>
-      <g class="ball b2"><circle cx="355" cy="205" r="82" fill="url(#g2)"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"><path d="M282 190c40 30 100 30 140 -5"/><path d="M280 225c50 35 105 30 145 -8"/><path d="M300 262c35 18 80 18 110 -2"/></g></g>
-      <g class="ball b3"><circle cx="372" cy="385" r="66" fill="url(#g3)"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"><path d="M316 372c30 22 75 22 106 -4"/><path d="M318 402c30 18 70 16 98 -4"/></g></g>
-      <g class="ball b4"><circle cx="120" cy="140" r="52" fill="url(#g4)"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"><path d="M76 130c22 16 58 16 80 -2"/><path d="M78 154c22 14 52 12 74 -2"/></g></g>
-      <g stroke="#f4f1ec" stroke-width="7" stroke-linecap="round"><path d="M440 470 L 300 330"/><path d="M470 440 L 330 300"/></g>
-      <circle cx="440" cy="470" r="9" fill="#f1b83a"/><circle cx="470" cy="440" r="9" fill="#f1b83a"/>
+      <ellipse cx="310" cy="718" rx="205" ry="22" fill="#082d3a" opacity=".18" filter="url(#skeinShadow)"/>
+      <path d="M140 165Q155 45 310 42Q465 45 480 165L510 585Q500 705 310 710Q120 705 110 585Z" fill="url(#skeinBase)"/>
+      <g clip-path="url(#skeinClip)" fill="none" stroke-linecap="round">
+        <path d="M120 190C205 105 395 100 500 200M108 245C205 150 405 150 512 260M108 300C205 205 405 210 515 320M105 360C205 265 405 270 518 380M105 420C205 325 405 330 520 440M105 480C205 385 405 390 520 500M105 540C205 445 405 450 520 560M112 600C205 505 405 515 510 620" stroke="#fff8e9" stroke-width="17" opacity=".8"/>
+        <path d="M500 180C405 110 215 120 115 220M510 245C405 175 210 185 108 285M515 310C405 240 205 250 105 350M518 375C405 305 205 315 105 415M520 440C405 370 205 380 105 480M520 505C405 435 205 445 108 545M510 570C405 500 210 510 115 610" stroke="#c7a985" stroke-width="12" opacity=".48"/>
+        <path d="M185 65C125 230 230 320 165 500S240 665 300 720M250 48C190 210 295 330 230 500S300 665 360 720M320 42C265 205 365 330 300 500S370 665 430 710M390 55C340 220 440 340 375 510S440 660 485 680" stroke="#fffdf5" stroke-width="13" opacity=".65"/>
+        <path d="M140 170Q310 80 480 170" stroke="#fff" stroke-width="8" opacity=".5"/>
+      </g>
+      <path d="M140 165Q155 45 310 42Q465 45 480 165L510 585Q500 705 310 710Q120 705 110 585Z" fill="url(#skeinLight)"/>
+      <g class="skein-label">
+        <path d="M105 300Q310 280 515 300L520 490Q310 510 100 490Z" fill="url(#labelBase)" stroke="#f1b83a" stroke-width="5"/>
+        <path d="M108 315Q310 295 512 315" fill="none" stroke="#f1b83a" stroke-width="3"/>
+        <image href="assets/goknottiness-mark.webp" x="165" y="337" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>
+        <text x="326" y="375" text-anchor="middle" fill="#f4f1ec" font-family="DM Sans,Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="1.2">GOKNOTTINESS</text>
+        <text x="326" y="402" text-anchor="middle" fill="#f1b83a" font-family="DM Sans,Arial,sans-serif" font-size="12" letter-spacing="4">YARN · CRAFT · CREATE</text>
+        <text x="310" y="455" text-anchor="middle" fill="#f1b83a" font-family="Fraunces,Georgia,serif" font-size="48" font-weight="600">Aruvi</text>
+        <text x="310" y="480" text-anchor="middle" fill="#f4f1ec" font-family="DM Sans,Arial,sans-serif" font-size="21">100% Cotton</text>
+      </g>
     </svg>
+    <span class="skein-caption">Aruvi · 100% Cotton</span>
   </div>
+  <div class="hero-scroll"><span class="scroll-mouse"></span><span>Scroll to unravel</span><span class="scroll-chevron">⌄</span></div>
+  <div class="hero-thread" aria-hidden="true"></div>
 </section>
 
 <section class="trust" aria-label="Why Goknottiness">
@@ -196,6 +212,6 @@
   <div class="drawer-foot"><div class="total"><span>Estimated total</span><b id="cart-total">₹0</b></div><a class="btn btn-gold block" id="checkout" target="_blank" rel="noopener" href="#">Order on WhatsApp</a><button class="link-btn" id="clear">Clear bag</button><small>No payment is taken online. We confirm shades, stock and final price on WhatsApp.</small></div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>
