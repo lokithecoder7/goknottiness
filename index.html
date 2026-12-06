@@ -55,6 +55,13 @@ main>.section{position:relative}
 @media(max-width:1100px){.header .brand-emblem-frame{width:52px;height:52px;flex-basis:52px}.header .brand-emblem-frame .brand-mark{width:142px!important;height:142px!important}.header .brand-word-frame{width:190px;flex-basis:190px;height:28px}.header .brand{gap:7px!important}}
 @media(max-width:760px){.header .brand-emblem-frame{width:44px;height:44px;flex-basis:44px}.header .brand-emblem-frame .brand-mark{width:120px!important;height:120px!important}.header .brand-word-frame{width:153px;flex-basis:153px;height:25px}.header .header-in{min-height:66px}}
 @media(max-width:370px){.header .brand-emblem-frame{width:39px;height:39px;flex-basis:39px}.header .brand-emblem-frame .brand-mark{width:106px!important;height:106px!important}.header .brand-word-frame{width:127px;flex-basis:127px}}
+</style><style id="wordmark-crop-repair">
+/* Original horizontal PNG has a 797:84 aspect ratio: render in normal flex layout, without a clipping frame. */
+.header .brand .brand-wordmark-fixed{display:block!important;position:static!important;inset:auto!important;top:auto!important;left:auto!important;transform:none!important;object-fit:contain!important;object-position:center!important;width:270px!important;height:auto!important;max-width:270px!important;min-width:0;flex:0 1 270px;overflow:visible!important;clip-path:none!important;align-self:center}
+.header .brand{overflow:visible!important;align-items:center!important}
+@media(max-width:1100px){.header .brand .brand-wordmark-fixed{width:215px!important;max-width:215px!important;flex-basis:215px}}
+@media(max-width:760px){.header .brand .brand-wordmark-fixed{width:168px!important;max-width:168px!important;flex-basis:168px}}
+@media(max-width:370px){.header .brand .brand-wordmark-fixed{width:135px!important;max-width:135px!important;flex-basis:135px}}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -63,7 +70,7 @@ main>.section{position:relative}
 <header class="header" id="header">
   <div class="header-in">
     <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
-    <a class="brand" href="#top" aria-label="Goknottiness home"><span class="brand-emblem-frame"><img class="brand-mark" src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><span class="brand-word-frame"><img class="brand-word" src="assets/goknottiness-wordmark.png" alt="Goknottiness"></span></a>
+    <a class="brand" href="#top" aria-label="Goknottiness home"><span class="brand-emblem-frame"><img class="brand-mark" src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="brand-wordmark-fixed" src="assets/goknottiness-wordmark.png" alt="Goknottiness" width="797" height="84"></a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#shop">Shop yarn</a>
       <a href="#craft">By craft</a>
