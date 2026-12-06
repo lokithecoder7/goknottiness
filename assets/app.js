@@ -7,34 +7,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ---------- catalogue ---------- */
 const HUES=[352,200,28,168,265,45,330,150,12,222,95,305];
-const P=[
-["Desire Knitting Yarn","Medium","Acrylic","100% Acrylic",130,56,1],
-["Olivia Double Knit Yarn","Light","Acrylic","100% Acrylic",130,60,1],
-["Cotton Delight Knitting Yarn","Light","Cotton","100% Cotton",155,97,1],
-["Blankie Knitting Yarn","Super Bulky","Polyester","100% Polyester",125,47,0],
-["Picnic","Medium","Cotton","100% Cotton",85,37,1],
-["Hobby India Crochet Thread","Super Fine","Acrylic","100% Acrylic",125,50,0],
-["Summer Love · Pack of 3","Fine","Cotton","100% Cotton · 3 × 50 g",240,25,1],
-["Alisha Knitting Yarn","Medium","Acrylic","100% Acrylic",240,46,1],
-["Cuddly 4 Ply Acrylic Yarn","Fine","Acrylic","100% Acrylic",255,79,0],
-["Spectrum Knitting Yarn","Fine","Acrylic","100% Acrylic",130,31,0],
-["Cotton Candy","Fine","Blend","52% Cotton, 48% Acrylic",145,22,1],
-["Soft N Strong Low Pill Yarn","Medium","Acrylic","100% Acrylic",125,27,0],
-["Crypto Knitting Yarn","Light","Acrylic","100% Acrylic",135,30,0],
-["Snuggly Super Soft Yarn","Medium","Polyester","100% Polyester",125,15,0],
-["Nova Exclusive Knitting Yarn","Light","Acrylic","100% Acrylic",125,35,0],
-["Blankie Multicolor Knitting Yarn","Super Bulky","Polyester","100% Polyester",135,29,0],
-["Giggles Knitting Yarn","Fine","Acrylic","100% Acrylic",65,40,0],
-["Taj Mahal Merino Yarn","Light","Merino Wool","100% Merino Wool",300,33,1],
-["Rosella Knitting Yarn","Medium","Blend","61% Cotton, 39% Acrylic",155,12,0],
-["STARLITE Knitting Yarn","Medium","Acrylic","99% Anti Pill Acrylic, 1% Metal",140,17,0],
-["Super Stitch Quick Knit Yarn","Jumbo","Polyester","100% Polyester",340,13,0],
-["Baby Pearl Knitting Yarn","Super Fine","Acrylic","100% Acrylic",40,20,0],
-["Rangoli Arte Knitting Yarn","Medium","Acrylic","100% Acrylic",130,11,0],
-["Plush Luxurious Chenille · Pack of 2","Bulky","Polyester","100% Polyester · 2 × 100 g",270,22,0]
-].map((a,i)=>({id:i,name:a[0],weight:a[1],fibre:a[2],blend:a[3],price:a[4],shades:a[5],best:!!a[6],hue:HUES[i%HUES.length]}));
-const WEIGHTS=[["Super Fine","Delicate details",1],["Fine","Lightweight projects",2],["Light","Everyday crochet",3],["Medium","Versatile favourites",4],["Bulky","Chunky texture",5],["Super Bulky","Big, cosy stitches",6],["Jumbo","Bold statement makes",7]];
-const FIBRES=["All","Acrylic","Cotton","Merino Wool","Polyester","Blend"];
+const P=[["Desire","Acrylic","100% Acrylic",110,4,6.5],["Olivia","Acrylic","100% Acrylic",103,3,4.5],["Cotton Delight","Cotton","100% Cotton",135,3,4.5],["Cotton Candy","Blend","52% Cotton, 48% Acrylic",125,2,4.5],["Picnic (50 g)","Cotton","100% Cotton",80,4,5.5],["Blankie Basic","Polyester","100% Polyester",110,6,9],["Blankie Multi","Polyester","100% Polyester",110,6,9],["Plush","Polyester","100% Polyester",115,5,6.5],["Spectrum","Acrylic","100% Acrylic",125,2,4.5],["Crypto","Acrylic","100% Acrylic",130,3,4.5],["Summer Bloom","Cotton","100% Cotton",160,3,4.5],["Super Stitch","Polyester","100% Polyester",300,7,20],["T-Shirt Yarn","","",300,null,null],["Milka","Acrylic","100% Acrylic",75,3,4.5],["Fluffy","Polyester","Polyester yarn",300,null,null],["Loose Hanks Yarn","Cotton","100% Cotton",125,4,null],["Velvet Yarn","","",90,null,null]].map((a,i)=>({id:i,name:a[0],fibre:a[1],blend:a[2],price:a[3],weight:a[4]?a[4]+" ply":"",hook:a[5],shades:0,best:i<5,hue:HUES[i%HUES.length]}));
+const WEIGHTS=[2,3,4,5,6,7].map(n=>[n+" ply","Explore yarns",n]);
+const FIBRES=["All","Acrylic","Cotton","Polyester","Blend"];
+const specs=p=>[p.blend,p.weight,p.hook?p.hook+" mm hook":""].filter(Boolean).join(" · ");
 
 /* ---------- generated yarn art (no external images) ---------- */
 const col=(h,s=62,l=54)=>`hsl(${h} ${s}% ${l}%)`;
@@ -48,12 +24,12 @@ const shadeHues=p=>Array.from({length:Math.min(p.shades,10)},(_,i)=>(p.hue+i*28)
 
 /* ---------- state ---------- */
 let state={fibre:"All",weight:"All",q:"",sort:"featured"};
-let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart")||"[]").filter(l=>P[l.id])}catch(e){}
-const save=()=>{try{localStorage.setItem("gk-cart",JSON.stringify(cart))}catch(e){}};
+let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart-v2")||"[]").filter(l=>P[l.id])}catch(e){}
+const save=()=>{try{localStorage.setItem("gk-cart-v2",JSON.stringify(cart))}catch(e){}};
 
 /* ---------- cards ---------- */
 function card(p){
- return `<article class="card">${p.best?'<span class="badge">Bestseller</span>':""}<button class="card-img" data-qv="${p.id}" aria-label="Quick view ${esc(p.name)}">${art(p)}</button><div class="card-body"><div class="card-meta">${p.fibre} · ${p.weight}</div><h3>${esc(p.name)}</h3><div class="card-blend">${esc(p.blend)} · ${p.shades} shades</div><div class="dots" aria-hidden="true">${shadeHues(p).slice(0,6).map(h=>`<i style="background:${col(h)}"></i>`).join("")}</div><div class="card-foot"><span class="price">${inr(p.price)} <small>/ ball</small></span><button class="add" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">Add</button></div></div></article>`;
+ return `<article class="card"><button class="card-img" data-qv="${p.id}" aria-label="Quick view ${esc(p.name)}">${art(p)}</button><div class="card-body"><div class="card-meta">${[p.fibre,p.weight].filter(Boolean).join(" · ")}</div><h3>${esc(p.name)}</h3><div class="card-blend">${esc(specs(p))}</div><div class="dots" aria-hidden="true">${shadeHues(p).slice(0,6).map(h=>`<i style="background:${col(h)}"></i>`).join("")}</div><div class="card-foot"><span class="price"><small>MRP</small> ${inr(p.price)}</span><button class="add" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">Add</button></div></div></article>`;
 }
 function renderShop(){
  const q=state.q.trim().toLowerCase();
@@ -94,7 +70,7 @@ function renderCart(){
  const cnt=cart.reduce((s,l)=>s+l.n,0),tot=cart.reduce((s,l)=>s+l.n*P[l.id].price,0);
  const c=$("#cart-count");c.textContent=cnt;c.hidden=!cnt;
  $("#cart-total").textContent=inr(tot);
- $("#cart-items").innerHTML=cart.length?cart.map((l,i)=>{const p=P[l.id];return `<div class="line">${art(p)}<div><b>${esc(p.name)}</b><small>${inr(p.price)} / ball${l.shade!=null?` · shade #${l.shade+1}`:""}</small><div class="qty"><button data-dec="${i}" aria-label="Decrease">−</button><span>${l.n}</span><button data-inc="${i}" aria-label="Increase">+</button></div></div><div><b>${inr(p.price*l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join(""):`<div class="empty-bag"><p>Your bag is waiting for its first ball of yarn.</p></div>`;
+ $("#cart-items").innerHTML=cart.length?cart.map((l,i)=>{const p=P[l.id];return `<div class="line">${art(p)}<div><b>${esc(p.name)}</b><small>MRP ${inr(p.price)}${l.shade!=null?` · shade #${l.shade+1}`:""}</small><div class="qty"><button data-dec="${i}" aria-label="Decrease">−</button><span>${l.n}</span><button data-inc="${i}" aria-label="Increase">+</button></div></div><div><b>${inr(p.price*l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join(""):`<div class="empty-bag"><p>Your bag is waiting for its first ball of yarn.</p></div>`;
  const lines=cart.map(l=>`• ${P[l.id].name}${l.shade!=null?` (shade #${l.shade+1})`:""} × ${l.n} = ${inr(P[l.id].price*l.n)}`);
  const msg=cart.length?`Hi Goknottiness! I'd like to order:\n${lines.join("\n")}\nEstimated total: ${inr(tot)}\nPlease confirm shades, stock and final price.`:"Hi Goknottiness!";
  const co=$("#checkout");co.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;co.setAttribute("aria-disabled",!cart.length);
@@ -124,7 +100,7 @@ $("#search-close").addEventListener("click",()=>closeOv("#search-ov"));
 $("#search-ov").addEventListener("click",e=>{if(e.target.id==="search-ov")closeOv("#search-ov")});
 function renderSR(q){
  q=q.trim().toLowerCase();const l=(q?P.filter(p=>(p.name+" "+p.fibre+" "+p.blend).toLowerCase().includes(q)):P.filter(p=>p.best)).slice(0,8);
- $("#search-res").innerHTML=(q?"":`<p class="note" style="margin:6px 8px">Popular right now</p>`)+(l.length?l.map(p=>`<button class="sr-item" data-sr="${p.id}">${art(p)}<div><b>${esc(p.name)}</b><span>${p.fibre} · ${p.weight} · ${inr(p.price)}</span></div></button>`).join(""):`<p class="empty">Nothing found.</p>`);
+ $("#search-res").innerHTML=(q?"":`<p class="note" style="margin:6px 8px">Explore yarns</p>`)+(l.length?l.map(p=>`<button class="sr-item" data-sr="${p.id}">${art(p)}<div><b>${esc(p.name)}</b><span>${p.fibre} · ${p.weight} · ${inr(p.price)}</span></div></button>`).join(""):`<p class="empty">Nothing found.</p>`);
 }
 $("#search2").addEventListener("input",e=>renderSR(e.target.value));
 $("#search-res").addEventListener("click",e=>{const b=e.target.closest("[data-sr]");if(b){closeOv("#search-ov");openQV(+b.dataset.sr)}});
@@ -132,9 +108,9 @@ $("#search-res").addEventListener("click",e=>{const b=e.target.closest("[data-sr
 /* quick view */
 let qv={id:0,n:1,shade:0};
 function openQV(id){
- qv={id,n:1,shade:0};const p=P[id];
+ qv={id,n:1,shade:undefined};const p=P[id];
  $("#qv-art").innerHTML=art(p);$("#qv-meta").textContent=`${p.fibre} · ${p.weight}`;$("#qv-title").textContent=p.name;
- $("#qv-price").innerHTML=`${inr(p.price)} <small>/ ball</small>`;$("#qv-blend").textContent=`${p.blend} · ${p.shades} shades available`;
+ $("#qv-price").innerHTML=`${inr(p.price)} <small>/ ball</small>`;$("#qv-blend").textContent=specs(p);
  $("#qv-shades").innerHTML=shadeHues(p).map((h,i)=>`<button style="background:${col(h)}" data-sh="${i}" aria-label="Shade ${i+1}" aria-pressed="${i===0}"></button>`).join("");
  $("#qv-qty").textContent=1;openOv("#qv","#qv-close");
 }
