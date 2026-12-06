@@ -8,28 +8,49 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 /* ---------- catalogue ---------- */
 const HUES=[352,200,28,168,265,45,330,150,12,222,95,305];
 const P=[["Desire","Acrylic","100% Acrylic",110,4,6.5],["Olivia","Acrylic","100% Acrylic",103,3,4.5],["Cotton Delight","Cotton","100% Cotton",135,3,4.5],["Cotton Candy","Blend","52% Cotton, 48% Acrylic",125,2,4.5],["Picnic (50 g)","Cotton","100% Cotton",80,4,5.5],["Blankie Basic","Polyester","100% Polyester",110,6,9],["Blankie Multi","Polyester","100% Polyester",110,6,9],["Plush","Polyester","100% Polyester",115,5,6.5],["Spectrum","Acrylic","100% Acrylic",125,2,4.5],["Crypto","Acrylic","100% Acrylic",130,3,4.5],["Summer Bloom","Cotton","100% Cotton",160,3,4.5],["Super Stitch","Polyester","100% Polyester",300,7,20],["T-Shirt Yarn","","",300,null,null],["Milka","Acrylic","100% Acrylic",75,3,4.5],["Fluffy","Polyester","Polyester yarn",300,null,null],["Loose Hanks Yarn","Cotton","100% Cotton",125,4,null],["Velvet Yarn","","",90,null,null]].map((a,i)=>({id:i,name:a[0],fibre:a[1],blend:a[2],price:a[3],weight:a[4]?a[4]+" ply":"",hook:a[5],shades:0,best:i<5,hue:HUES[i%HUES.length]}));
+/* Manufacturer shade examples and specs are recorded separately from GK MRP. */
+const DETAILS=[{"grams":100,"metres":200,"knit":5.5,"source":"https://knittinghappiness.com/products/desire-knitting-yarn","variants":[["DSR006","Bright Red","https://knittinghappiness.com/cdn/shop/products/DSR006.jpg?v=1753603684&width=1600"],["DSR001","Lilac","https://knittinghappiness.com/cdn/shop/products/DSR001.jpg?v=1753603683"]]},{"grams":100,"metres":266,"knit":4,"source":"https://knittinghappiness.com/products/olivia-double-knit-yarn","variants":[["OLV002","Sky Blue","https://cdn.shopify.com/s/files/1/0625/0794/2065/products/OLV002_1000x1000.jpg?v=1663071419"],["OLV016","Light Green","https://knittinghappiness.com/cdn/shop/products/OLV016.jpg?v=1753603656&width=3840"],["OLV017","Dark Green","https://knittinghappiness.com/cdn/shop/products/OLV17.jpg?v=1753603656&width=3840"]]},{"grams":100,"metres":169,"knit":4,"source":"https://knittinghappiness.com/products/cotton-delight-knitting-yarn","variants":[["COD062","Pink Rose","https://knittinghappiness.com/cdn/shop/files/COD062.jpg?v=1777963722&width=1024"],["COD033","Lemon","https://knittinghappiness.com/cdn/shop/products/COD033.jpg?v=1775820953&width=3840"],["COD006","Dove Grey","https://knittinghappiness.com/cdn/shop/products/COD006.jpg?v=1775820953&width=3840"]]},{"grams":100,"metres":280,"knit":"3.5–3.75","source":"https://knittinghappiness.com/products/cotton-candy","variants":[["CCY027","Baby Pink","https://knittinghappiness.com/cdn/shop/files/CCY027.jpg?v=1775822464"],["CCY012","Tomato Red","https://knittinghappiness.com/cdn/shop/files/CCY012.jpg?v=1775822464&width=3840"],["CCY011","Dark Red","https://knittinghappiness.com/cdn/shop/files/CCY011.jpg?v=1775822464&width=3840"]]},{"grams":50,"metres":77,"knit":4.5,"source":"https://knittinghappiness.com/products/picnic","variants":[["PIC003","Sour Dough","https://knittinghappiness.com/cdn/shop/files/PIC003.jpg?v=1753603315&width=3840"],["PIC019","Tangerine Yellow","https://knittinghappiness.com/cdn/shop/files/PIC019_New_tag_2000x2000.jpg?v=1753603314"]]},{"grams":100,"metres":50,"knit":8,"source":"https://knittinghappiness.com/products/blankie-speckled-blanket-yarn","variants":[["BLK001","Optical White","https://knittinghappiness.com/cdn/shop/products/BLK001.jpg?v=1753603717&width=3840"],["BLK019","Skyway","https://knittinghappiness.com/cdn/shop/products/BLK019.jpg?v=1753603718&width=3840"],["BLK004","Bright Yellow","https://knittinghappiness.com/cdn/shop/products/BLK004.jpg?v=1753603717&width=3840"]]},{"grams":100,"metres":50,"knit":8,"source":"https://knittinghappiness.com/products/blankie-multicolor-knitting-yarn","variants":[["BLM001","BLM001","https://knittinghappiness.com/cdn/shop/products/BLM001_1000x1000.jpg?v=1662710955"]]},{"grams":100,"metres":110,"knit":6.5,"source":"https://knittinghappiness.com/products/plush-luxurious-chenille-yarn-pack-of-2-balls-100-g-2-200-g","variants":[["PSH005","Baby Pink","https://knittinghappiness.com/cdn/shop/files/PSH005.jpg?v=1775819609&width=1024"],["PSH001","Bright White","https://knittinghappiness.com/cdn/shop/files/PSH001.jpg?v=1775819609&width=3840"],["PSH007","Sun Yellow","https://knittinghappiness.com/cdn/shop/files/PSH007.jpg?v=1775819609&width=3840"]]},{"grams":100,"knit":"3.75–4","source":"https://knittinghappiness.com/products/spectrum-knitting-yarn","variants":[["SPT010","SPT010","https://knittinghappiness.com/cdn/shop/products/SPT010_814203_a.jpg?v=1753603629&width=1024"],["SPT001","SPT001","https://knittinghappiness.com/cdn/shop/products/SPT001_814202_a_1000x1000.jpg?v=1753603628"]]},{"grams":100,"knit":4.5,"hook":4,"source":"https://knittinghappiness.com/products/crypto-knitting-yarn","variants":[["PTT1430","Blue Waves","https://knittinghappiness.com/cdn/shop/products/ptt1430_1.jpg?v=1753603691&width=1024"],["PTT1433","Pink Dawn","https://knittinghappiness.com/cdn/shop/products/PTT1433_1_1000x1000.jpg?v=1753603691"],["FXT6849","Spring Valley","https://knittinghappiness.com/cdn/shop/files/FXT6849s.jpg?v=1753603695&width=1024"],["PTT5013","Sunset","https://knittinghappiness.com/cdn/shop/products/PTT5013_1_1000x1000.jpg?v=1753603693"]]},{"grams":100,"metres":210,"knit":3.75,"source":"https://knittinghappiness.com/products/summer-bloom","variants":[["SUB015","Rasberry","https://knittinghappiness.com/cdn/shop/files/SUB015.jpg?v=1758604228&width=3840"]]},{"grams":300,"metres":33,"knit":20,"source":"https://knittinghappiness.com/products/new-super-stitch-quick-knit-yarn","variants":[["SST035","SST035","https://knittinghappiness.com/cdn/shop/files/SST035w.jpg?v=1775819974"]]},{"variants":[]},{"variants":[]},{"variants":[]},{"variants":[]},{"variants":[]}];
+P.forEach((p,i)=>Object.assign(p,DETAILS[i]));
 const WEIGHTS=[2,3,4,5,6,7].map(n=>[n+" ply","Explore yarns",n]);
 const FIBRES=["All","Acrylic","Cotton","Polyester","Blend"];
 const specs=p=>[p.blend,p.weight,p.hook?p.hook+" mm hook":""].filter(Boolean).join(" · ");
 
-/* ---------- generated yarn art (no external images) ---------- */
-const col=(h,s=62,l=54)=>`hsl(${h} ${s}% ${l}%)`;
-let uid=0;
-function ball(h,pale){
- const id="y"+(uid++),a=col(h,pale?40:62,pale?80:60),b=col(h,66,pale?60:40);
- return `<svg viewBox="0 0 120 120" role="img" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><ellipse cx="60" cy="108" rx="34" ry="5" fill="#000" opacity=".1"/><circle cx="60" cy="58" r="46" fill="url(#${id})"/><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"><path d="M18 50c22 16 62 16 84-4"/><path d="M15 66c26 18 70 16 90-6"/><path d="M24 82c20 12 52 12 72-2"/><path d="M30 32c16 12 44 14 62 4"/></g><path d="M100 80c10 6 12 14 4 20" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round"/></svg>`;
+/* ---------- real manufacturer photos and shade codes ---------- */
+const getVariant=(p,code)=>p.variants.find(v=>v[0]===code)||p.variants[0];
+const shadeName=(p,code)=>{const v=p.variants.find(v=>v[0]===code);return v?v[0]+" · "+v[1]:code||"Shade to confirm"};
+const specs=p=>[p.blend,p.weight,p.grams?p.grams+" g":null,p.metres?p.metres+" m":null,p.hook?p.hook+" mm crochet hook":null].filter(Boolean).join(" · ");
+function art(p,shade){
+ const v=getVariant(p,shade);
+ return v?'<img class="yarn-photo" src="'+esc(v[2])+'" alt="'+esc(p.name+" — "+v[1]+" ("+v[0]+")")+'" loading="lazy" decoding="async">'
+   :'<span class="photo-unavailable"><strong>'+esc(p.name)+'</strong><small>Product photograph unavailable</small></span>';
 }
-const art=p=>ball(p.hue,p.fibre==="Cotton");
-const shadeHues=p=>Array.from({length:Math.min(p.shades,10)},(_,i)=>(p.hue+i*28)%360);
+/* Graceful fallback on any unavailable third-party image. */
+document.addEventListener("error",e=>{
+ const img=e.target;
+ if(!(img instanceof HTMLImageElement)||!img.matches(".yarn-photo"))return;
+ const span=document.createElement("span");
+ span.className="photo-unavailable";
+ const title=document.createElement("strong");
+ title.textContent=img.alt.split(" — ")[0];
+ const note=document.createElement("small");note.textContent="Photograph temporarily unavailable";
+ span.append(title,note);img.replaceWith(span);
+},true);
 
 /* ---------- state ---------- */
 let state={fibre:"All",weight:"All",q:"",sort:"featured"};
-let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart-v2")||"[]").filter(l=>P[l.id])}catch(e){}
-const save=()=>{try{localStorage.setItem("gk-cart-v2",JSON.stringify(cart))}catch(e){}};
+let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart-v3")||"[]").filter(l=>P[l.id])}catch(e){}
+const save=()=>{try{localStorage.setItem("gk-cart-v3",JSON.stringify(cart))}catch(e){}};
 
 /* ---------- cards ---------- */
 function card(p){
- return `<article class="card"><button class="card-img" data-qv="${p.id}" aria-label="Quick view ${esc(p.name)}">${art(p)}</button><div class="card-body"><div class="card-meta">${[p.fibre,p.weight].filter(Boolean).join(" · ")}</div><h3>${esc(p.name)}</h3><div class="card-blend">${esc(specs(p))}</div><div class="dots" aria-hidden="true">${shadeHues(p).slice(0,6).map(h=>`<i style="background:${col(h)}"></i>`).join("")}</div><div class="card-foot"><span class="price"><small>MRP</small> ${inr(p.price)}</span><button class="add" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">Add</button></div></div></article>`;
+ const type=[p.fibre,p.weight].filter(Boolean).join(" · ")||"Yarn";
+ return '<article class="card yarn-card">'
+  +'<button class="card-img" data-qv="'+p.id+'" aria-label="Quick view '+esc(p.name)+'">'+art(p)
+  +'<span class="photo-quick">Quick view <span aria-hidden="true">↗</span></span></button>'
+  +'<div class="card-body"><div class="card-meta">'+esc(type)+'</div><h3>'+esc(p.name)+'</h3>'
+  +'<div class="card-blend">'+esc(specs(p)||"Details available on request")+'</div>'
+  +'<div class="card-foot"><span class="price"><small>MRP</small> '+inr(p.price)+'</span>'
+  +'<button class="add" data-add="'+p.id+'" aria-label="Add '+esc(p.name)+' to bag">Add</button></div></div></article>';
 }
 function renderShop(){
  const q=state.q.trim().toLowerCase();
@@ -43,14 +64,12 @@ function renderShop(){
  $("#weight").value=state.weight;$("#search").value=state.q;$("#sort").value=state.sort;
 }
 $("#chips").innerHTML=FIBRES.map(f=>`<button class="chip" data-f="${f}" aria-pressed="false">${f}</button>`).join("");
-$("#best-rail").innerHTML=P.filter(p=>p.best).map(card).join("");
 $("#weights").innerHTML=WEIGHTS.map(w=>`<button data-w="${w[0]}"><b>0${w[2]}</b><span><strong>${w[0]}</strong><small>${w[1]}</small><span class="bar" style="width:${w[2]*13+8}%"></span></span><i>↗</i></button>`).join("");
 function goShop(){document.getElementById("shop").scrollIntoView({behavior:"smooth"})}
 $("#chips").addEventListener("click",e=>{const c=e.target.closest("[data-f]");if(c){state.fibre=c.dataset.f;renderShop()}});
 $("#weight").addEventListener("change",e=>{state.weight=e.target.value;renderShop()});
 $("#sort").addEventListener("change",e=>{state.sort=e.target.value;renderShop()});
 $("#search").addEventListener("input",e=>{state.q=e.target.value;renderShop()});
-$$("[data-pick]").forEach(a=>a.addEventListener("click",()=>{state={...state,fibre:a.dataset.pick,weight:"All",q:""};renderShop()}));
 $("#weights").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){state={...state,weight:b.dataset.w,fibre:"All",q:""};renderShop();goShop()}});
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-reset]")){state={fibre:"All",weight:"All",q:"",sort:"featured"};renderShop()}});
 document.addEventListener("click",e=>{
@@ -70,8 +89,8 @@ function renderCart(){
  const cnt=cart.reduce((s,l)=>s+l.n,0),tot=cart.reduce((s,l)=>s+l.n*P[l.id].price,0);
  const c=$("#cart-count");c.textContent=cnt;c.hidden=!cnt;
  $("#cart-total").textContent=inr(tot);
- $("#cart-items").innerHTML=cart.length?cart.map((l,i)=>{const p=P[l.id];return `<div class="line">${art(p)}<div><b>${esc(p.name)}</b><small>MRP ${inr(p.price)}${l.shade!=null?` · shade #${l.shade+1}`:""}</small><div class="qty"><button data-dec="${i}" aria-label="Decrease">−</button><span>${l.n}</span><button data-inc="${i}" aria-label="Increase">+</button></div></div><div><b>${inr(p.price*l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join(""):`<div class="empty-bag"><p>Your bag is waiting for its first ball of yarn.</p></div>`;
- const lines=cart.map(l=>`• ${P[l.id].name}${l.shade!=null?` (shade #${l.shade+1})`:""} × ${l.n} = ${inr(P[l.id].price*l.n)}`);
+ $("#cart-items").innerHTML=cart.length?cart.map((l,i)=>{const p=P[l.id];return `<div class="line">${art(p)}<div><b>${esc(p.name)}</b><small>MRP ${inr(p.price)}${l.shade?` · ${esc(shadeName(p,l.shade))}`:""}</small><div class="qty"><button data-dec="${i}" aria-label="Decrease">−</button><span>${l.n}</span><button data-inc="${i}" aria-label="Increase">+</button></div></div><div><b>${inr(p.price*l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join(""):`<div class="empty-bag"><p>Your bag is waiting for its first ball of yarn.</p></div>`;
+ const lines=cart.map(l=>`• ${P[l.id].name}${l.shade?` (shade ${shadeName(P[l.id],l.shade)})`:""} × ${l.n} = ${inr(P[l.id].price*l.n)}`);
  const msg=cart.length?`Hi Goknottiness! I'd like to order:\n${lines.join("\n")}\nEstimated total: ${inr(tot)}\nPlease confirm shades, stock and final price.`:"Hi Goknottiness!";
  const co=$("#checkout");co.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;co.setAttribute("aria-disabled",!cart.length);
  $("#clear").hidden=!cart.length;
@@ -105,16 +124,39 @@ function renderSR(q){
 $("#search2").addEventListener("input",e=>renderSR(e.target.value));
 $("#search-res").addEventListener("click",e=>{const b=e.target.closest("[data-sr]");if(b){closeOv("#search-ov");openQV(+b.dataset.sr)}});
 
-/* quick view */
-let qv={id:0,n:1,shade:0};
+/* quick view: manufacturer photos, documented shade codes, specs */
+let qv={id:0,n:1,shade:null};
+function showQVPhoto(p){
+ const v=getVariant(p,qv.shade);
+ $("#qv-art").innerHTML=art(p,qv.shade);
+ const note=$("#qv-photo-note");
+ if(note)note.textContent=v?("Photograph: "+v[1]+" · "+v[0]+(qv.shade&&qv.shade!==v[0]?" · example shade":"")):"No manufacturer photograph verified";
+}
 function openQV(id){
- qv={id,n:1,shade:undefined};const p=P[id];
- $("#qv-art").innerHTML=art(p);$("#qv-meta").textContent=`${p.fibre} · ${p.weight}`;$("#qv-title").textContent=p.name;
- $("#qv-price").innerHTML=`${inr(p.price)} <small>/ ball</small>`;$("#qv-blend").textContent=specs(p);
- $("#qv-shades").innerHTML=shadeHues(p).map((h,i)=>`<button style="background:${col(h)}" data-sh="${i}" aria-label="Shade ${i+1}" aria-pressed="${i===0}"></button>`).join("");
+ const p=P[id];if(!p)return;
+ qv={id,n:1,shade:p.variants[0]?.[0]||null};
+ $("#qv-meta").textContent=[p.fibre,p.weight].filter(Boolean).join(" · ")||"Yarn";
+ $("#qv-title").textContent=p.name;
+ $("#qv-price").innerHTML='<small>MRP</small> '+inr(p.price);
+ const detail=[p.blend,p.grams?p.grams+" g":null,p.metres?p.metres+" m":null,p.hook?"Crochet hook "+p.hook+" mm":null,p.knit?"Knitting needle "+p.knit+" mm":null].filter(Boolean);
+ $("#qv-blend").innerHTML=detail.map(v=>'<span class="qv-spec">'+esc(v)+'</span>').join("")||"Product details confirmed on request";
+ const shadeBox=$("#qv-shades");
+ shadeBox.innerHTML=p.variants.length?'<label for="qv-shade-select">Manufacturer shade examples</label><select id="qv-shade-select">'+p.variants.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[0]+" · "+v[1])+'</option>').join("")+'</select>':
+ '<p class="shade-help">Shade and colour options confirmed on WhatsApp.</p>';
+ shadeBox.insertAdjacentHTML("beforeend",'<p id="qv-photo-note" class="qv-photo-note" aria-live="polite"></p>');
+ if(p.variants.length>1)shadeBox.insertAdjacentHTML("beforeend",'<div class="qv-thumb-rail">'+p.variants.map(v=>'<button type="button" class="qv-thumb" data-photo-code="'+esc(v[0])+'" aria-label="See '+esc(v[1])+'"><img src="'+esc(v[2])+'" alt="" loading="lazy" decoding="async"></button>').join("")+'</div>');
+ showQVPhoto(p);
  $("#qv-qty").textContent=1;openOv("#qv","#qv-close");
 }
-$("#qv-shades").addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(!b)return;qv.shade=+b.dataset.sh;$$("#qv-shades button").forEach(x=>x.setAttribute("aria-pressed",x===b));const p=P[qv.id];$("#qv-art").innerHTML=ball(shadeHues(p)[qv.shade],p.fibre==="Cotton")});
+$("#qv-shades").addEventListener("change",e=>{
+ if(e.target.id!=="qv-shade-select")return;
+ qv.shade=e.target.value;showQVPhoto(P[qv.id]);
+});
+$("#qv-shades").addEventListener("click",e=>{
+ const b=e.target.closest("[data-photo-code]");if(!b)return;
+ qv.shade=b.dataset.photoCode;const sel=$("#qv-shade-select");if(sel)sel.value=qv.shade;
+ showQVPhoto(P[qv.id]);
+});
 $("#qv-minus").addEventListener("click",()=>{qv.n=Math.max(1,qv.n-1);$("#qv-qty").textContent=qv.n});
 $("#qv-plus").addEventListener("click",()=>{qv.n=Math.min(99,qv.n+1);$("#qv-qty").textContent=qv.n});
 $("#qv-add").addEventListener("click",()=>{add(qv.id,qv.n,qv.shade);closeOv("#qv");openCart()});
@@ -135,8 +177,6 @@ function closeMenu(){nav.classList.remove("open");menuBtn.setAttribute("aria-exp
 menuBtn.addEventListener("click",()=>{const o=nav.classList.toggle("open");menuBtn.setAttribute("aria-expanded",o);menuBtn.setAttribute("aria-label",o?"Close menu":"Open menu")});
 nav.addEventListener("click",e=>{if(e.target.closest("a"))closeMenu()});
 addEventListener("scroll",()=>$("#header").classList.toggle("stuck",scrollY>10),{passive:true});
-$("#best-prev").addEventListener("click",()=>$("#best-rail").scrollBy({left:-280,behavior:"smooth"}));
-$("#best-next").addEventListener("click",()=>$("#best-rail").scrollBy({left:280,behavior:"smooth"}));
 
 /* reveal on scroll */
 if("IntersectionObserver" in window){
