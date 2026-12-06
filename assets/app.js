@@ -13,7 +13,6 @@ const DETAILS=[{"grams":100,"metres":200,"knit":5.5,"source":"https://knittingha
 P.forEach((p,i)=>Object.assign(p,DETAILS[i]));
 const WEIGHTS=[2,3,4,5,6,7].map(n=>[n+" ply","Explore yarns",n]);
 const FIBRES=["All","Acrylic","Cotton","Polyester","Blend"];
-const specs=p=>[p.blend,p.weight,p.hook?p.hook+" mm hook":""].filter(Boolean).join(" · ");
 
 /* ---------- real manufacturer photos and shade codes ---------- */
 const getVariant=(p,code)=>p.variants.find(v=>v[0]===code)||p.variants[0];
