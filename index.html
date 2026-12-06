@@ -44,6 +44,17 @@ main>.section{position:relative}
 .rolling-yarn,.rolling-yarn__tail{transition:opacity .2s ease}
 @media(max-width:760px){.rolling-yarn__ball{width:clamp(58px,18vw,95px);right:7%;bottom:10%}.rolling-yarn__tail{width:58%;right:10%}}
 @media(prefers-reduced-motion:reduce){.rolling-yarn__ball{transform:none!important;will-change:auto}.rolling-yarn__tail path{stroke-dashoffset:0!important}}
+</style><style id="brand-balance-2026">
+/* Crop transparent whitespace in the original supplied assets without altering the marks. */
+.header .brand{display:inline-flex;align-items:center;gap:11px;min-width:0;flex-shrink:0}
+.header .brand-emblem-frame{position:relative;display:block;width:66px;height:66px;overflow:hidden;flex:0 0 66px;border-radius:50%}
+.header .brand-emblem-frame .brand-mark{position:absolute;width:180px!important;height:180px!important;max-width:none;max-height:none;top:50%;left:50%;transform:translate(-50%,-50%)!important;object-fit:contain}
+.header .brand-word-frame{position:relative;display:block;width:245px;height:38px;flex:0 1 245px;overflow:hidden}
+.header .brand-word-frame .brand-word{position:absolute;display:block;width:100%!important;height:auto!important;max-width:none;max-height:none;left:0;top:50%;inset:auto auto auto 0;object-fit:initial;transform:translateY(-50%);opacity:1}
+.header .header-in{min-height:84px}
+@media(max-width:1050px){.header .brand-word-frame{width:195px;flex-basis:195px}.header .brand-emblem-frame{width:58px;height:58px;flex-basis:58px}.header .brand-emblem-frame .brand-mark{width:158px!important;height:158px!important}}
+@media(max-width:760px){.header .brand{gap:6px}.header .brand-emblem-frame{width:52px;height:52px;flex-basis:52px}.header .brand-emblem-frame .brand-mark{width:142px!important;height:142px!important}.header .brand-word-frame{width:170px;height:30px;flex-basis:170px}.header .header-in{min-height:68px}}
+@media(max-width:365px){.header .brand-word-frame{width:132px;flex-basis:132px}.header .brand-emblem-frame{width:46px;height:46px;flex-basis:46px}.header .brand-emblem-frame .brand-mark{width:126px!important;height:126px!important}}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -52,7 +63,7 @@ main>.section{position:relative}
 <header class="header" id="header">
   <div class="header-in">
     <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
-    <a class="brand" href="#top" aria-label="Goknottiness home"><img class="brand-mark" src="assets/goknottiness-mark.webp" alt="" width="48" height="48"><span class="brand-word-frame"><img class="brand-word" src="assets/goknottiness-wordmark.png" alt="Goknottiness"></span></a>
+    <a class="brand" href="#top" aria-label="Goknottiness home"><span class="brand-emblem-frame"><img class="brand-mark" src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><span class="brand-word-frame"><img class="brand-word" src="assets/goknottiness-wordmark.webp" alt="Goknottiness"></span></a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#shop">Shop yarn</a>
       <a href="#craft">By craft</a>
