@@ -24,25 +24,70 @@ P.forEach((p,i)=>{
 const WEIGHTS=[2,3,4,5,6,7].map(n=>[n+" ply","Explore yarns",n]);
 const FIBRES=["All","Acrylic","Cotton","Polyester","Blend"];
 
-/* ---------- real manufacturer photos and shade codes ---------- */
-const getVariant=(p,code)=>p.variants.find(v=>v[0]===code)||p.variants[0];
+/* ---------- code-matched manufacturer photographs ---------- */
+/* Every selected shade gets its own photo candidates. Never display a different shade as a substitute.
+   Ganga's Shopify gallery uses several file naming conventions, so missing images are shown honestly. */
+const PHOTO_ROOT="https://knittinghappiness.com/cdn/shop/";
+const verifiedPhoto=(p,code)=>p.variants.find(v=>v[0]===code)?.[2]||"";
+function photoCandidates(p,code){
+ if(!code)return[];
+ const candidates=[];
+ const known=verifiedPhoto(p,code);
+ if(known)candidates.push(known);
+ /* Only these 12 products have a verified Knitting Happiness source page. */
+ if(!p.source||p.id>11)return candidates;
+ const suffixes=[code+".jpg"];
+ const dirs=(p.id===0||p.id===1||p.id===2||p.id===5||p.id===6||p.id===8||p.id===9)?["products","files"]:["files","products"];
+ switch(p.id){
+  case 2:suffixes.push(code+"s.jpg",code+"S.jpg");break;
+  case 4:suffixes.push(code+"_New_tag_2000x2000.jpg");break;
+  case 6:suffixes.unshift(code+"_1000x1000.jpg");break;
+  case 8:suffixes.push(code+"_1000x1000.jpg");break;
+  case 9:
+   suffixes.unshift(code+"_1.jpg",code+"_1_1000x1000.jpg");
+   if(code.startsWith("PTT"))suffixes.push(code.toLowerCase()+"_1.jpg");
+   if(code.startsWith("FXT"))suffixes.push(code+"s.jpg");
+   break;
+  case 11:suffixes.unshift(code+"w.jpg");break;
+ }
+ suffixes.push(code+"_1000x1000.jpg");
+ /* Priority is by file convention, then Shopify CDN directory. */
+ for(const stem of [...new Set(suffixes)])for(const dir of dirs)candidates.push(PHOTO_ROOT+dir+"/"+stem+"?width=900");
+ return [...new Set(candidates)];
+}
 const shadeName=(p,code)=>{const v=p.colors.find(v=>v[0]===code);return v?v[0]+" · "+v[1]:code||"Shade to confirm"};
 const specs=p=>[p.blend,p.weight,p.grams?p.grams+" g":null,p.metres?p.metres+" m":null,p.hook?p.hook+" mm crochet hook":null].filter(Boolean).join(" · ");
 function art(p,shade){
- const v=getVariant(p,shade);
- return v?'<img class="yarn-photo" src="'+esc(v[2])+'" alt="'+esc(p.name+" — "+v[1]+" ("+v[0]+")")+'" loading="lazy" decoding="async">'
-   :'<span class="photo-unavailable"><strong>'+esc(p.name)+'</strong><small>Product photograph unavailable</small></span>';
+ const code=shade||p.variants[0]?.[0]||p.colors[0]?.[0]||"";
+ const images=photoCandidates(p,code);
+ const title=p.colors.find(v=>v[0]===code)?.[1]||p.variants.find(v=>v[0]===code)?.[1]||"";
+ if(!images.length)return'<span class="photo-unavailable"><strong>'+esc(p.name)+'</strong><small>Product photograph unavailable</small></span>';
+ return '<img class="yarn-photo" src="'+esc(images[0])+'" data-photo-options="'+esc(encodeURIComponent(JSON.stringify(images)))+'" data-photo-index="0" data-photo-code="'+esc(code)+'" alt="'+esc(p.name+" — "+code+" "+title)+'" loading="lazy" decoding="async">';
 }
-/* Graceful fallback on any unavailable third-party image. */
+function setPhotoNote(message){
+ const note=$("#qv-photo-note");if(note)note.textContent=message;
+}
+function unavailablePhoto(img){
+ const span=document.createElement("span");span.className="photo-unavailable";
+ const label=document.createElement("strong");label.textContent=img.dataset.photoCode||img.alt.split(" — ")[0];
+ const note=document.createElement("small");note.textContent="Shade photograph unavailable";
+ span.append(label,note);img.replaceWith(span);
+}
+/* Retry only alternative files with the SAME shade code; never substitute another colour. */
 document.addEventListener("error",e=>{
  const img=e.target;
  if(!(img instanceof HTMLImageElement)||!img.matches(".yarn-photo"))return;
- const span=document.createElement("span");
- span.className="photo-unavailable";
- const title=document.createElement("strong");
- title.textContent=img.alt.split(" — ")[0];
- const note=document.createElement("small");note.textContent="Photograph temporarily unavailable";
- span.append(title,note);img.replaceWith(span);
+ let urls=[];try{urls=JSON.parse(decodeURIComponent(img.dataset.photoOptions||"[]"))}catch(_){}
+ const next=Number(img.dataset.photoIndex||0)+1;
+ if(next<urls.length){img.dataset.photoIndex=String(next);img.src=urls[next];return}
+ if(img.closest("#qv-art"))setPhotoNote(shadeName(P[qv.id],img.dataset.photoCode)+" — photograph unavailable for this shade");
+ unavailablePhoto(img);
+},true);
+document.addEventListener("load",e=>{
+ const img=e.target;
+ if(img instanceof HTMLImageElement&&img.matches(".yarn-photo")&&img.closest("#qv-art")){
+  setPhotoNote(shadeName(P[qv.id],img.dataset.photoCode)+" — manufacturer photograph");
+ }
 },true);
 
 /* ---------- state ---------- */
@@ -136,14 +181,26 @@ $("#search-res").addEventListener("click",e=>{const b=e.target.closest("[data-sr
 /* quick view: manufacturer photos, documented shade codes, specs */
 let qv={id:0,n:1,shade:null};
 function showQVPhoto(p){
- const v=getVariant(p,qv.shade);
- $("#qv-art").innerHTML=art(p,qv.shade);
- const note=$("#qv-photo-note");
- if(note)note.textContent=v?("Photograph: "+v[1]+" · "+v[0]+(qv.shade&&qv.shade!==v[0]?" · example image only; selected shade photo unavailable":"")):"No manufacturer photograph verified";
+ const code=qv.shade;
+ $("#qv-art").innerHTML=art(p,code);
+ setPhotoNote(code?shadeName(p,code)+" — loading shade photograph":"No verified manufacturer photograph");
+}
+function renderShadeGallery(p){
+ const gallery=$("#qv-shade-gallery");if(!gallery)return;
+ const query=(qv.photoQuery||"").trim().toLowerCase();
+ const matching=p.colors.filter(v=>(v[0]+" "+v[1]).toLowerCase().includes(query));
+ gallery.innerHTML=matching.slice(0,qv.photoLimit).map(v=>
+  '<button type="button" class="qv-shade-item" data-photo-code="'+esc(v[0])+'" aria-label="Preview '+esc(v[1])+' ('+esc(v[0])+')" aria-pressed="'+(v[0]===qv.shade)+'">'
+  +'<span class="qv-shade-art">'+art(p,v[0])+'</span>'
+  +'<span class="qv-shade-code">'+esc(v[0])+'</span>'
+  +'<span class="qv-shade-name">'+esc(v[1])+'</span></button>'
+ ).join("")||'<p class="shade-help">No matching shades.</p>';
+ const more=$("#qv-shade-more");
+ if(more){more.hidden=matching.length<=qv.photoLimit;more.textContent="Show more colours ("+Math.min(18,matching.length-qv.photoLimit)+" of "+(matching.length-qv.photoLimit)+" remaining)";}
 }
 function openQV(id){
  const p=P[id];if(!p)return;
- qv={id,n:1,shade:p.variants[0]?.[0]||null};
+ qv={id,n:1,shade:p.variants[0]?.[0]||p.colors[0]?.[0]||null,photoQuery:"",photoLimit:18};
  $("#qv-meta").textContent=[p.fibre,p.weight].filter(Boolean).join(" · ")||"Yarn";
  $("#qv-title").textContent=p.name;
  $("#qv-price").innerHTML='<small>MRP</small> '+inr(p.price);
@@ -153,26 +210,31 @@ function openQV(id){
  shadeBox.innerHTML=p.colors.length?'<label for="qv-shade-select">Manufacturer shades ('+p.colors.length+')</label>'+(p.colors.length>15?'<input id="qv-shade-search" type="search" placeholder="Search shade code or name" autocomplete="off" aria-label="Search manufacturer shades">':'')+'<select id="qv-shade-select">'+p.colors.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[0]+" · "+v[1])+'</option>').join("")+'</select>':
  '<p class="shade-help">Shade and colour options confirmed on WhatsApp.</p>';
  shadeBox.insertAdjacentHTML("beforeend",'<p id="qv-photo-note" class="qv-photo-note" aria-live="polite"></p>');
- if(p.variants.length>1)shadeBox.insertAdjacentHTML("beforeend",'<div class="qv-thumb-rail">'+p.variants.map(v=>'<button type="button" class="qv-thumb" data-photo-code="'+esc(v[0])+'" aria-label="See '+esc(v[1])+'"><img src="'+esc(v[2])+'" alt="" loading="lazy" decoding="async"></button>').join("")+'</div>');
+ if(p.colors.length){
+ shadeBox.insertAdjacentHTML("beforeend",'<p class="qv-gallery-heading">Browse colour photographs</p><div class="qv-shade-gallery" id="qv-shade-gallery" role="group" aria-label="Shade photos"></div><button id="qv-shade-more" class="qv-shade-more" type="button">Show more colours</button>');
+ const select=$("#qv-shade-select");if(select)select.value=qv.shade;
+ renderShadeGallery(p);
+}
  showQVPhoto(p);
  $("#qv-qty").textContent=1;openOv("#qv","#qv-close");
 }
 $("#qv-shades").addEventListener("input",e=>{
  if(e.target.id!=="qv-shade-search")return;
- const p=P[qv.id],needle=e.target.value.trim().toLowerCase();
+ const p=P[qv.id],needle=e.target.value.trim().toLowerCase();qv.photoQuery=needle;qv.photoLimit=18;
  const matches=p.colors.filter(v=>(v[0]+" "+v[1]).toLowerCase().includes(needle));
  const sel=$("#qv-shade-select");if(!sel)return;
  sel.innerHTML=matches.length?matches.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[0]+" · "+v[1])+'</option>').join(""):'<option value="">No matching shades</option>';
- if(matches.length){qv.shade=sel.value;showQVPhoto(p)}
+ if(matches.length){qv.shade=sel.value;showQVPhoto(p)}renderShadeGallery(p);
 });
 $("#qv-shades").addEventListener("change",e=>{
  if(e.target.id!=="qv-shade-select")return;
- qv.shade=e.target.value;showQVPhoto(P[qv.id]);
+ qv.shade=e.target.value;showQVPhoto(P[qv.id]);renderShadeGallery(P[qv.id]);
 });
 $("#qv-shades").addEventListener("click",e=>{
+ if(e.target.closest("#qv-shade-more")){qv.photoLimit+=18;renderShadeGallery(P[qv.id]);return}
  const b=e.target.closest("[data-photo-code]");if(!b)return;
  qv.shade=b.dataset.photoCode;const sel=$("#qv-shade-select");if(sel)sel.value=qv.shade;
- showQVPhoto(P[qv.id]);
+ showQVPhoto(P[qv.id]);renderShadeGallery(P[qv.id]);
 });
 $("#qv-minus").addEventListener("click",()=>{qv.n=Math.max(1,qv.n-1);$("#qv-qty").textContent=qv.n});
 $("#qv-plus").addEventListener("click",()=>{qv.n=Math.min(99,qv.n+1);$("#qv-qty").textContent=qv.n});
