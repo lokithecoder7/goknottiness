@@ -65,7 +65,7 @@ function renderShop(){
  $("#weight").value=state.weight;$("#search").value=state.q;$("#sort").value=state.sort;
 }
 $("#chips").innerHTML=FIBRES.map(f=>`<button class="chip" data-f="${f}" aria-pressed="false">${f}</button>`).join("");
-$("#weights").innerHTML=WEIGHTS.map(w=>`<button data-w="${w[0]}"><b>0${w[2]}</b><span><strong>${w[0]}</strong><small>${w[1]}</small><span class="bar" style="width:${w[2]*13+8}%"></span></span><i>↗</i></button>`).join("");
+if($("#weights"))$("#weights").innerHTML=WEIGHTS.map(w=>`<button data-w="${w[0]}"><b>0${w[2]}</b><span><strong>${w[0]}</strong><small>${w[1]}</small><span class="bar" style="width:${w[2]*13+8}%"></span></span><i>↗</i></button>`).join("");
 function goShop(){document.getElementById("shop").scrollIntoView({behavior:"smooth"})}
 $("#chips").addEventListener("click",e=>{const c=e.target.closest("[data-f]");if(c){state.fibre=c.dataset.f;renderShop()}});
 $("#weight").addEventListener("change",e=>{state.weight=e.target.value;renderShop()});
