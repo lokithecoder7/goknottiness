@@ -42,7 +42,7 @@ function photoCandidates(p,code){
   case 2:suffixes.push(code+"s.jpg",code+"S.jpg");break;
   case 4:suffixes.push(code+"_New_tag_2000x2000.jpg");break;
   case 6:suffixes.unshift(code+"_1000x1000.jpg");break;
-  case 8:suffixes.push(code+"_1000x1000.jpg");break;
+  case 8:{const shadeNumber=Number(code.slice(3));if(/^SPT\\d{3}$/.test(code)&&shadeNumber>=1&&shadeNumber<=35){const v=shadeNumber<=4?1753603628:shadeNumber<=9?1753603629:shadeNumber<=15?1753603630:shadeNumber<=21?1753603631:shadeNumber<=27?1753603632:shadeNumber<=33?1753603633:1753603634;candidates.push(PHOTO_ROOT+"products/"+code+"_1001x1001.jpg?v="+v+"&width=900")}suffixes.push(code+"_1001x1001.jpg",code+"_1000x1000.jpg");break;}
   case 9:
    suffixes.unshift(code+"_1.jpg",code+"_1_1000x1000.jpg");
    if(code.startsWith("PTT"))suffixes.push(code.toLowerCase()+"_1.jpg");
