@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b3747">
+<title>Yarn details | GoKnottiness</title>
+<meta name="description" content="Discover yarn shades, verified product specifications, and GoKnottiness MRP. Choose your colour and enquire via WhatsApp.">
+<link rel="icon" href="assets/goknottiness-mark.webp" type="image/webp">
+<link rel="preconnect" href="https://knittinghappiness.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/product.css?v=20261207-pdp-v1">
+</head>
+<body>
+<div class="announce">A little world of yarn, colour and creativity · Visit our Electronic City studio</div>
+<header class="header"><div class="header-in">
+  <a class="brand-lockup" href="index.html#top" aria-label="GoKnottiness homepage"><span class="brand-mark"><img src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="brand-wordmark" src="assets/goknottiness-wordmark.png" width="797" height="84" alt="Goknottiness"></a>
+  <nav class="nav" aria-label="Main navigation"><a href="index.html#shop">Shop yarn</a><a href="index.html#guide">Yarn guide</a><a href="index.html#studio">Visit studio</a></nav>
+  <div class="header-actions"><a class="back-link" href="index.html#shop">← Shop all yarns</a><button class="bag-trigger" id="cart-open" type="button" aria-label="Open shopping bag">Bag <span id="cart-count">0</span></button></div>
+</div></header>
+<main class="shell" id="content">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / <a href="index.html#shop">Shop yarn</a> / <span id="crumb-product">Yarn details</span></nav>
+  <div class="product" id="product-detail">
+   <section class="gallery" aria-label="Yarn photographs">
+    <div class="main-image" id="main-photo" aria-live="polite"><span class="image-note">Loading yarn photograph…</span></div>
+    <p class="image-credit" id="photo-note">Select a colour to see its corresponding photograph.</p>
+    <div class="gallery-thumbs" id="photo-thumbs" aria-label="More product photographs"></div>
+   </section>
+   <section class="product-info">
+    <div class="kicker" id="product-kicker">GANGA ACROWOOLS · YARN</div>
+    <h1 class="title" id="product-name">Loading yarn…</h1>
+    <p class="subtitle" id="product-description">Choose a shade and explore the yarn details.</p>
+    <div class="price"><small>GK MRP</small> <span id="product-price"></span></div>
+    <div class="rules" id="product-pills"></div>
+    <div class="shade-area" id="colours">
+     <div class="shadetop"><strong>Choose your shade</strong><small id="shade-count"></small></div>
+     <label class="search" id="shade-search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="shade-search" autocomplete="off" placeholder="Search colour name or shade code" aria-label="Search colour name or shade code"></label>
+     <p class="selected-shade" id="selected-shade" role="status">No shade selected yet</p>
+     <div class="shade-grid" id="shade-grid" role="group" aria-label="Available manufacturer shade options"></div>
+     <button class="see-more" id="more-shades" type="button" hidden>Show more colours ↓</button>
+     <div class="buy">
+       <div class="qty" aria-label="Quantity"><button type="button" id="qty-minus" aria-label="Decrease quantity">−</button><span id="qty-value" aria-live="polite">1</span><button type="button" id="qty-plus" aria-label="Increase quantity">+</button></div>
+       <button class="add" type="button" id="add-cart" disabled>Choose a shade first</button>
+     </div>
+     <p class="micro">No payment is taken online. We confirm shade availability, stock and final order details over WhatsApp.</p>
+    </div>
+    <section class="specs"><h2>Product details</h2><dl id="specs-list"></dl></section>
+   </section>
+  </div>
+  <section class="section" id="recent-section"><div class="section-header"><div><h2 class="section-title">Recently viewed</h2><p class="section-sub">Pick up where you left off.</p></div></div><div class="rec-grid" id="recent-products"></div></section>
+  <section class="section"><div class="section-header"><div><h2 class="section-title">Recommended for you</h2><p class="section-sub">Explore similar fibres, weights and textures.</p></div><a class="browse-all" href="index.html#shop">View all yarns ↗</a></div><div class="rec-grid" id="recommended-products"></div></section>
+  <section class="section"><div class="section-header"><div><h2 class="section-title">People also bought</h2><p class="section-sub">Curated project pairings, not customer purchase statistics.</p></div></div><div class="rec-grid" id="paired-products"></div></section>
+</main>
+<footer class="footer"><div><a class="brand-lockup footer-logo" href="index.html#top"><span class="brand-mark"><img src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="brand-wordmark" src="assets/goknottiness-wordmark.png" alt="Goknottiness" width="797" height="84"></a><div><h2>Good things begin with a single stitch.</h2><a href="index.html#shop">Explore the yarn collection ↗</a></div></div><p>© <span id="footer-year">2026</span> Goknottiness · Electronic City, Bengaluru</p></footer>
+<div id="cart-scrim" class="cart-scrim" hidden></div><aside class="cart-drawer" id="cart-drawer" aria-hidden="true" aria-label="Shopping bag"><div class="drawer-head"><h2>Your craft bag</h2><button id="cart-close" type="button" aria-label="Close bag">✕</button></div><div class="cart-lines" id="cart-lines"></div><div class="drawer-bottom"><div class="cart-total"><span>Estimated GK MRP total</span><strong id="cart-total">₹0</strong></div><a id="checkout" class="checkout" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Order on WhatsApp ↗</a><p>Shades and final stock confirmed on WhatsApp.</p></div></aside>
+<div class="toast" id="toast" aria-live="polite" role="status"></div>
+<script src="assets/catalogue.js?v=20261207-pdp-v1" defer></script>
+<script src="assets/product.js?v=20261207-pdp-v1" defer></script>
+</body></html>
