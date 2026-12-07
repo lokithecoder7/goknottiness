@@ -29,7 +29,7 @@ function renderShades(){const results=p.colors.filter(s=>(s[0]+" "+s[1]).toLower
 }
 function selectShade(code){if(!p.colors.some(s=>s[0]===code))return;selected=code;$("#selected-shade").textContent="Selected: "+shadeLabel(p,code);$("#add-cart").disabled=false;$("#add-cart").textContent="Add selected shade to bag ↗";previewPhoto();renderShades()}
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),1900)}
-function renderCart(){cart=cart.filter(l=>P[l.id]&&l.n>0);const total=cart.reduce((sum,line)=>sum+P[line.id].price*line.n,0);$("#cart-count").textContent=cart.reduce((sum,line)=>sum+line.n,0);$("#cart-total").textContent=inr(total);$("#cart-lines").innerHTML=cart.length?cart.map((l,i)=>{const product=P[l.id],missing=product.colors.length&&!l.shade;return '<div class="cart-line"><div class="cart-mini">'+art(product,l.shade)+'</div><div><strong>'+esc(product.name)+'</strong><small>'+(l.shade?esc(shadeLabel(product,l.shade)):'Shade not yet selected')+'</small><div class="cart-sub">'+inr(product.price)+' × '+l.n+'</div><div class="cart-actions"><button type="button" data-qty="minus" data-index="'+i+'" aria-label="Reduce '+esc(product.name)+' quantity">−</button><button type="button" data-qty="plus" data-index="'+i+'" aria-label="Increase '+esc(product.name)+' quantity">+</button><a href="'+productUrl(product)+'#colours">'+(missing?'Choose colour':'Edit colour')+'</a><button type="button" data-qty="remove" data-index="'+i+'">Remove</button></div></div><strong>'+inr(product.price*l.n)+'</strong></div>'}).join(""):'<p class="rec-empty">Your bag is waiting for its first yarn.</p>';
+function renderCart(){cart=cart.filter(l=>P[l.id]&&l.n>0);const total=cart.reduce((sum,line)=>sum+P[line.id].price*line.n,0);const headerCount=$("#cart-count");const count=cart.reduce((sum,line)=>sum+line.n,0);headerCount.textContent=count;headerCount.hidden=!count;$("#cart-total").textContent=inr(total);$("#cart-lines").innerHTML=cart.length?cart.map((l,i)=>{const product=P[l.id],missing=product.colors.length&&!l.shade;return '<div class="cart-line"><div class="cart-mini">'+art(product,l.shade)+'</div><div><strong>'+esc(product.name)+'</strong><small>'+(l.shade?esc(shadeLabel(product,l.shade)):'Shade not yet selected')+'</small><div class="cart-sub">'+inr(product.price)+' × '+l.n+'</div><div class="cart-actions"><button type="button" data-qty="minus" data-index="'+i+'" aria-label="Reduce '+esc(product.name)+' quantity">−</button><button type="button" data-qty="plus" data-index="'+i+'" aria-label="Increase '+esc(product.name)+' quantity">+</button><a href="'+productUrl(product)+'#colours">'+(missing?'Choose colour':'Edit colour')+'</a><button type="button" data-qty="remove" data-index="'+i+'">Remove</button></div></div><strong>'+inr(product.price*l.n)+'</strong></div>'}).join(""):'<p class="rec-empty">Your bag is waiting for its first yarn.</p>';
  const invalid=cart.some(l=>P[l.id].colors.length&&!l.shade),checkout=$("#checkout");checkout.setAttribute("aria-disabled",String(!cart.length||invalid));const lines=cart.map(l=>{const product=P[l.id];return '• '+product.name+(l.shade?' — '+shadeLabel(product,l.shade):' — shade to confirm')+' × '+l.n+' = '+inr(product.price*l.n)});checkout.href=cart.length&&!invalid?'https://wa.me/918548091019?text='+encodeURIComponent("Hi GoKnottiness! I'd like to order:\n"+lines.join("\n")+'\nEstimated GK MRP total: '+inr(total)+'\nPlease confirm colours, stock and final price.'):'#';save("gk-cart-v3",cart)}
 function openCart(){renderCart();$("#cart-scrim").hidden=false;$("#cart-drawer").classList.add("open");$("#cart-drawer").setAttribute("aria-hidden","false");$("#cart-close").focus()}
 function closeCart(){$("#cart-scrim").hidden=true;$("#cart-drawer").classList.remove("open");$("#cart-drawer").setAttribute("aria-hidden","true");$("#cart-open").focus()}
@@ -50,5 +50,47 @@ $("#add-cart").addEventListener('click',addToCart);
 $("#cart-open").addEventListener('click',openCart);$("#cart-close").addEventListener('click',closeCart);$("#cart-scrim").addEventListener('click',closeCart);
 $("#cart-lines").addEventListener('click',e=>{const b=e.target.closest('[data-qty]');if(!b)return;const i=Number(b.dataset.index),line=cart[i];if(!line)return;if(b.dataset.qty==='remove')cart.splice(i,1);else if(b.dataset.qty==='plus')line.n=Math.min(99,line.n+1);else if(--line.n<=0)cart.splice(i,1);renderCart()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$("#cart-drawer").classList.contains("open"))closeCart()});
+/* Shared homepage-style header interactions on product pages. */
+const headerMenu=$("#menu-btn"),headerNav=$("#nav"),header=$("#header");
+function closeHeaderMenu(){
+ headerNav.classList.remove("open");
+ headerMenu.setAttribute("aria-expanded","false");
+ headerMenu.setAttribute("aria-label","Open menu");
+}
+headerMenu.addEventListener("click",()=>{
+ const open=headerNav.classList.toggle("open");
+ headerMenu.setAttribute("aria-expanded",String(open));
+ headerMenu.setAttribute("aria-label",open?"Close menu":"Open menu");
+});
+headerNav.addEventListener("click",e=>{if(e.target.closest("a"))closeHeaderMenu()});
+const searchLayer=$("#pdp-search-overlay"),searchField=$("#pdp-search-input"),searchResults=$("#pdp-search-results");
+let searchFocus=null;
+function renderProductSearch(){
+ const term=searchField.value.trim().toLowerCase();
+ const list=(term?P.filter(x=>(x.name+" "+x.fibre+" "+x.blend+" "+x.weight).toLowerCase().includes(term)):P).slice(0,12);
+ searchResults.innerHTML=list.length?list.map(x=>
+  '<a href="'+productUrl(x)+'"><span>'+esc(x.name)+'</span><small>GK MRP '+inr(x.price)+'</small></a>'
+ ).join(""):'<p>No matching yarns. Try another name or fibre.</p>';
+}
+function openProductSearch(){
+ searchFocus=document.activeElement;
+ searchLayer.hidden=false;searchField.value="";renderProductSearch();searchField.focus();
+}
+function closeProductSearch(){
+ searchLayer.hidden=true;
+ if(searchFocus&&searchFocus.isConnected)searchFocus.focus();
+}
+$("#search-open").addEventListener("click",openProductSearch);
+$("#pdp-search-close").addEventListener("click",closeProductSearch);
+searchLayer.addEventListener("click",e=>{if(e.target===searchLayer)closeProductSearch()});
+searchField.addEventListener("input",renderProductSearch);
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ if(!searchLayer.hidden)closeProductSearch();
+ else if(headerNav.classList.contains("open"))closeHeaderMenu();
+});
+const updateProductHeader=()=>header.classList.toggle("stuck",window.scrollY>10);
+window.addEventListener("scroll",updateProductHeader,{passive:true});updateProductHeader();
+
 init();
 })();
