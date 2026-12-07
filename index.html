@@ -94,6 +94,21 @@ main>.section,.trust,.cta-final{isolation:isolate}
 .footer--v2 .footer-bottom>a{font-size:13px;font-weight:600;color:#f1b83a;padding:4px 0}
 @media(max-width:900px){.footer--v2 .footer-feature{grid-template-columns:1fr;gap:24px}.footer--v2 .footer-feature-copy{border-left:0;border-top:1px solid #d9ded9;padding:24px 0 0}.footer--v2 .footer-in{grid-template-columns:1fr 1fr;gap:34px}.footer--v2 .footer-location{grid-column:1/-1}}
 #qv-shade-search{display:block;width:100%;min-width:0;margin:8px 0;padding:11px 12px;background:#fff;border:1px solid #bdccc6;border-radius:8px;color:#0b3747;font:inherit}#qv-shade-search:focus-visible{outline:2px solid #0b3747;outline-offset:2px}#qv-shade-select{width:100%;min-width:0;max-width:100%;padding:10px 12px;border:1px solid #bdccc6;border-radius:8px;color:#0b3747;background:#fff;font:inherit}
+#qv-shades{display:flex;flex-direction:column;align-items:stretch;gap:9px}
+#qv-shades .qv-gallery-heading{font-size:12px;font-weight:700;color:#264a4c;letter-spacing:.025em;margin:8px 0 1px}
+#qv-shades .qv-shade-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+#qv-shades .qv-shade-item{display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0;width:100%;height:auto;padding:6px;background:#fff;border:1px solid #dce5df;border-radius:9px;box-shadow:none;cursor:pointer;text-align:left;transform:none}
+#qv-shades .qv-shade-item[aria-pressed=true]{border-color:#0b3747;box-shadow:0 0 0 1px #0b3747;transform:none}
+#qv-shades .qv-shade-item:focus-visible{outline:2px solid #0b3747;outline-offset:2px}
+#qv-shades .qv-shade-art{aspect-ratio:1;display:grid;place-items:center;width:100%;min-width:0;overflow:hidden;background:#f3f0ea;border-radius:5px}
+#qv-shades .qv-shade-art .yarn-photo{height:100%;max-height:none;width:100%;object-fit:contain;transform:none!important}
+#qv-shades .qv-shade-art .photo-unavailable{min-height:0;height:100%;padding:3px;gap:2px}
+#qv-shades .qv-shade-art .photo-unavailable strong{font:700 10px/1.2 sans-serif}
+#qv-shades .qv-shade-art .photo-unavailable small{font:400 9px/1.1 sans-serif}
+#qv-shades .qv-shade-code{font-size:10px;font-weight:750;color:#0b3747;line-height:1.2;overflow-wrap:anywhere}
+#qv-shades .qv-shade-name{font-size:10px;color:#5b6b68;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+#qv-shades .qv-shade-more{align-self:stretch;width:100%;height:auto;padding:11px 12px;background:#f4f6f1;border:1px solid #cbd9cf;border-radius:8px;color:#0b3747;font-weight:700;cursor:pointer}
+@media(max-width:540px){#qv-shades .qv-shade-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.qv-body{min-width:0}#qv-shades .qv-shade-item{padding:4px}}
 @media(max-width:560px){.footer--v2{padding:42px 20px 24px}.footer--v2 .footer-feature{padding:24px 18px;border-radius:13px}.footer--v2 .footer-logo{gap:6px}.footer--v2 .footer-mark-wrap{width:51px;height:51px;flex-basis:51px}.footer--v2 .footer-mark-wrap img{width:139px!important;height:139px!important}.footer--v2 .footer-wordmark{max-width:calc(100% - 57px);width:208px}.footer--v2 .footer-feature-copy h2{font-size:30px}.footer--v2 .footer-in{grid-template-columns:1fr;gap:32px}.footer--v2 .footer-location{grid-column:auto}.footer--v2 .footer-column{gap:11px}.footer--v2 .footer-bottom{align-items:flex-start;flex-direction:column;gap:8px}.footer--v2 .footer-bottom a{margin-top:8px}}
 </style><style id="goknottiness-catalogue-2026">
 /* One clear product catalogue. True manufacturer's shade photography, never CSS yarn illustrations. */
@@ -333,7 +348,7 @@ main>.section,.trust,.cta-final{isolation:isolate}
   <div class="drawer-foot"><div class="total"><span>Estimated total</span><b id="cart-total">₹0</b></div><a class="btn btn-gold block" id="checkout" target="_blank" rel="noopener" href="#">Order on WhatsApp</a><button class="link-btn" id="clear">Clear bag</button><small>No payment is taken online. We confirm shades, stock and final price on WhatsApp.</small></div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/app.js?v=20261207-full-shades-101"></script>
+<script src="assets/app.js?v=20261207-shade-photos"></script>
 <script>
 /* Editorial product scrollytelling, informed by GSAP ScrollTrigger concepts.
    Native scroll-linked transforms avoid an extra CDN dependency. */
