@@ -71,7 +71,7 @@ $("#chips").addEventListener("click",e=>{const c=e.target.closest("[data-f]");if
 $("#weight").addEventListener("change",e=>{state.weight=e.target.value;renderShop()});
 $("#sort").addEventListener("change",e=>{state.sort=e.target.value;renderShop()});
 $("#search").addEventListener("input",e=>{state.q=e.target.value;renderShop()});
-$("#weights").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){state={...state,weight:b.dataset.w,fibre:"All",q:""};renderShop();goShop()}});
+$("#weights")?.addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(b){state={...state,weight:b.dataset.w,fibre:"All",q:""};renderShop();goShop()}});
 $("#grid").addEventListener("click",e=>{if(e.target.closest("[data-reset]")){state={fibre:"All",weight:"All",q:"",sort:"featured"};renderShop()}});
 document.addEventListener("click",e=>{
  const a=e.target.closest("[data-add]");if(a){add(+a.dataset.add,1);return}
