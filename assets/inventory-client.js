@@ -21,12 +21,24 @@
     if(!response.ok)throw Error(messageFromError(data,response.status));
     return data;
   }
-  async function signIn(email,password){
-    const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
-    saveSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Math.max(0,data.expires_in-60)*1000,user_id:data.user?.id});
-    const ok=await request('/rest/v1/rpc/gk_is_staff',{method:'POST',staff:true,body:{}});
-    if(!ok){saveSession(null);throw Error('This account is not authorized for the GoKnottiness staff area')}
-    return data;
+  async function signInPin(passcode){
+    if(!/^[0-9]{4}$/.test(passcode))throw Error('Enter exactly four digits');
+    let data;
+    try{
+      // Staff credentials must be verified server-side. Never compare a PIN in public JS.
+      data=await request('/functions/v1/gk-pos-login',{method:'POST',body:{passcode}});
+    }catch(err){
+      if(/not found|404|function not deployed/i.test(err.message))throw Error('Staff passcode authentication is not activated yet. No inventory changes were made.');
+      throw err;
+    }
+    if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data?.expires_in)||!data?.user_id)
+      throw Error('Staff authentication could not be verified.');
+    saveSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Math.max(0,data.expires_in-60)*1000,user_id:data.user_id});
+    try{
+      const ok=await request('/rest/v1/rpc/gk_is_staff',{method:'POST',staff:true,body:{}});
+      if(!ok)throw Error('This session is not authorized for GoKnottiness billing');
+      return data;
+    }catch(err){saveSession(null);throw err}
   }
   async function ensureSession(){
     if(!staffSession)return false;
@@ -63,5 +75,5 @@
     if(!await ensureSession())throw Error('Staff session expired');
     return request('/rest/v1/rpc/'+action,{method:'POST',staff:true,body:params});
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,signIn,signOut,ensureSession,table,tableAll,rpc,get userId(){return staffSession?.user_id||null}});
+  window.GKInventory=Object.freeze({configured,available,placeOnline,signInPin,signOut,ensureSession,table,tableAll,rpc,get userId(){return staffSession?.user_id||null}});
 })();
