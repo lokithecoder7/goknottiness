@@ -16,7 +16,13 @@
     if(staff&&!token)throw Error('Staff login required');
     const headers={'apikey':key,'Content-Type':'application/json'};
     if(token)headers.Authorization=`Bearer ${token}`;
-    const response=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+    let response;
+    try {
+      response=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+    } catch (err) {
+      // Browser "Failed to fetch" hides DNS/CORS/network failures. Keep the POS closed.
+      throw Error('Cannot connect to the GoKnottiness inventory service. No sale was recorded. Please check the network and website deployment.');
+    }
     const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):null}catch(_){data={message:raw}};
     if(!response.ok)throw Error(messageFromError(data,response.status));
     return data;
@@ -28,7 +34,8 @@
       // Staff credentials must be verified server-side. Never compare a PIN in public JS.
       data=await request('/functions/v1/gk-pos-login',{method:'POST',body:{passcode}});
     }catch(err){
-      if(/not found|404|function not deployed/i.test(err.message))throw Error('Staff passcode authentication is not activated yet. No inventory changes were made.');
+      if(/not found|404|function not deployed/i.test(err.message))throw Error('Staff sign-in endpoint is not available. Billing remains locked.');
+      if(/POS_AUTH_NOT_PROVISIONED|not active yet|not been initialized|server-side passcode/i.test(err.message))throw Error('Staff PIN login is not activated yet. The owner account must be provisioned securely before billing can begin.');
       throw err;
     }
     if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data?.expires_in)||!data?.user_id)
