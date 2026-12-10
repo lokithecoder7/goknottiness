@@ -45,9 +45,23 @@
     if(!await ensureSession())throw Error('Staff session expired');
     return request('/rest/v1/'+table+'?select='+encodeURIComponent(select)+(opts?'&'+opts:''),{staff:true});
   }
+  // Fetch the complete authenticated result in bounded pages. Supabase/PostgREST can
+  // enforce a server-side max-row setting, so a single `limit=2000` is not reliable.
+  async function tableAll(name,select,opts='',pageSize=500){
+    if(!Number.isInteger(pageSize)||pageSize<1||pageSize>500)throw Error('Invalid page size');
+    const result=[];
+    for(let offset=0;offset<50000;offset+=pageSize){
+      const query=(opts?opts+'&':'')+`limit=${pageSize}&offset=${offset}`;
+      const rows=await table(name,select,query);
+      if(!Array.isArray(rows))throw Error('Invalid inventory response');
+      result.push(...rows);
+      if(rows.length<pageSize)return result;
+    }
+    throw Error('Inventory is too large for this web dashboard export');
+  }
   async function rpc(action,params){
     if(!await ensureSession())throw Error('Staff session expired');
     return request('/rest/v1/rpc/'+action,{method:'POST',staff:true,body:params});
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,signIn,signOut,ensureSession,table,rpc,get userId(){return staffSession?.user_id||null}});
+  window.GKInventory=Object.freeze({configured,available,placeOnline,signIn,signOut,ensureSession,table,tableAll,rpc,get userId(){return staffSession?.user_id||null}});
 })();
