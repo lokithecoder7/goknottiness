@@ -105,8 +105,10 @@ async function enter(){
 }
 $('#login-form').addEventListener('submit',async e=>{
  e.preventDefault();$('#login-error').textContent='';const btn=e.target.querySelector('button');btn.disabled=true;
- try{await I.signIn($('#email').value.trim(),$('#password').value);$('#password').value='';await enter();}
- catch(err){$('#login-error').textContent=err.message}finally{btn.disabled=false}
+ const pin=$('#staff-passcode').value;
+ if(!/^[0-9]{4}$/.test(pin)){$('#login-error').textContent='Enter exactly four digits.';btn.disabled=false;return}
+ try{await I.signInPin(pin);$('#staff-passcode').value='';await enter();}
+ catch(err){$('#staff-passcode').value='';$('#login-error').textContent=err.message}finally{btn.disabled=false}
 });
 $('#logout').addEventListener('click',()=>{I.signOut();stock=[];bill=[];show('login')});
 $('#refresh').addEventListener('click',refresh);
