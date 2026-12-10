@@ -3,5 +3,5 @@
 // Until connected, pages remain in enquiry-only mode and no stock is deducted.
 window.GK_INVENTORY_CONFIG = Object.freeze({
   url: 'https://bjwdokjhjlyvxvwyqooy.supabase.co',
-  publishableKey: ''
+  publishableKey: 'sb_publishable_lf4LFaFpxG0NMzyGHnuN1w_1VmR5Isd'
 });
