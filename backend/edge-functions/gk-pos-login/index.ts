@@ -62,7 +62,7 @@ Deno.serve(async (req: Request)=>{
       },"return=minimal");
     }
     const link=await serverFetch("/auth/v1/admin/generate_link","POST",{type:"magiclink",email:ownerEmail});
-    const tokenHash=link?.properties?.hashed_token;
+    const tokenHash=link?.hashed_token??link?.properties?.hashed_token;
     if(!tokenHash)throw new Error("Owner session token could not be generated");
     // Verify the one-time hash server-side so the browser only receives a normal user session.
     const anonKey=Deno.env.get("SUPABASE_ANON_KEY")||serviceKey;
