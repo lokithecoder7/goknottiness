@@ -35,7 +35,7 @@
       data=await request('/functions/v1/gk-pos-login',{method:'POST',body:{passcode}});
     }catch(err){
       if(/not found|404|function not deployed/i.test(err.message))throw Error('Staff sign-in endpoint is not available. Billing remains locked.');
-      if(/POS_AUTH_NOT_PROVISIONED|not active yet|not been initialized|server-side passcode/i.test(err.message))throw Error('Staff PIN login is not activated yet. The owner account must be provisioned securely before billing can begin.');
+      if(/POS_AUTH_NOT_PROVISIONED|not active yet|not been initialized|server-side passcode/i.test(err.message))throw Error('Staff login service is being configured. Please retry after checking the connection.');
       throw err;
     }
     if(!data?.access_token||!data?.refresh_token||!Number.isFinite(data?.expires_in)||!data?.user_id)
