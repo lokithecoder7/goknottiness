@@ -22,3 +22,11 @@
 .login-form #staff-passcode{font-size:26px;font-weight:750;letter-spacing:.65em;text-align:center;height:64px;padding-left:1em;font-variant-numeric:tabular-nums}
 .login-form #staff-passcode::placeholder{letter-spacing:.6em;color:#a2b4aa}
 .login-form .primary{width:100%}
+
+/* Unified GoKnottiness lockup: source emblem has large transparent edges, so crop within a frame. */
+.top .brand{display:inline-flex;flex:0 1 auto;min-width:0;align-items:center;gap:8px;letter-spacing:normal}
+.staff-brand-emblem{position:relative;display:block;flex:0 0 48px;width:48px;height:48px;overflow:hidden;border-radius:50%}
+.top .brand .staff-brand-emblem img{position:absolute;left:50%;top:50%;width:132px;height:132px;max-width:none;transform:translate(-50%,-50%);object-fit:contain;border-radius:0}
+.top .brand img.staff-brand-wordmark{display:block;flex:0 1 auto;width:clamp(152px,17vw,230px);height:auto;max-width:100%;border-radius:0;object-fit:contain}
+@media(max-width:520px){.staff-brand-emblem{flex-basis:38px;width:38px;height:38px}.top .brand .staff-brand-emblem img{width:104px;height:104px}.top .brand img.staff-brand-wordmark{width:clamp(139px,42vw,190px)}.top .brand{gap:5px}}
+@media(max-width:360px){.top .brand img.staff-brand-wordmark{width:130px}}
