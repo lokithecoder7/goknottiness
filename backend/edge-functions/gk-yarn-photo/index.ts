@@ -78,16 +78,24 @@ function imageFromProduct(product: any, sku: string): string|null {
   }
   return null;
 }
+const upstreamCache=new Map<string,{value:Promise<any|null>,expires:number}>();
 async function jsonAt(url: string): Promise<any|null> {
-  try {
-    const res=await fetch(url,{
-      headers:{"Accept":"application/json"},
-      redirect:"follow",
-      signal:AbortSignal.timeout(6500),
-    });
-    if(!res.ok||Number(res.headers.get("content-length")||0)>950000)return null;
-    return await res.json();
-  }catch{return null;}
+  const old=upstreamCache.get(url);
+  if(old&&old.expires>Date.now())return old.value;
+  if(upstreamCache.size>180)upstreamCache.clear();
+  const value=(async()=>{
+    try{
+      const res=await fetch(url,{
+        headers:{"Accept":"application/json"},
+        redirect:"follow",
+        signal:AbortSignal.timeout(5500),
+      });
+      if(!res.ok||Number(res.headers.get("content-length")||0)>950000)return null;
+      return await res.json();
+    }catch{return null;}
+  })();
+  upstreamCache.set(url,{value,expires:Date.now()+10*60*1000});
+  return value;
 }
 // Shopify storefronts can provide an exact photo through Open Graph even
 // when their public product JSON endpoint is unavailable.
@@ -131,26 +139,30 @@ async function exactLookup(sku:string, name:string, shade:string): Promise<strin
     const p=await jsonAt(sources[2]+"/products/ganga-desire-yarn.js");
     const img=imageFromProduct(p,sku);if(img)return img;
   }
-  for(const base of sources){
+  // Search trusted sources concurrently, preserving exact-SKU matching.
+  // Return the first verified image instead of waiting for a slow supplier.
+  const searches=sources.map(async base=>{
     const url=new URL(base+"/search/suggest.json");
     url.searchParams.set("q",sku);
     url.searchParams.set("resources[type]","product");
     url.searchParams.set("resources[limit]","10");
     const search=await jsonAt(url.href);
     const hits=search?.resources?.results?.products;
-    if(!Array.isArray(hits))continue;
-    for(const p of hits){
-      if(!matchCode(p?.title,sku)&&!matchCode(p?.handle,sku))continue;
-      const img=imageFromProduct(p,sku)||safeImage(p.image)||safeImage(p.featured_image);
-      if(img)return img;
-      const path=typeof p.url==="string"?p.url:null;
-      if(path&&path.startsWith("/products/")&&!path.includes("..")){
-        const details=await jsonAt(base+path.replace(/\?.*$/,"")+".js");
-        const detailed=imageFromProduct(details,sku);if(detailed)return detailed;
+    if(Array.isArray(hits)){
+      for(const p of hits){
+        if(!matchCode(p?.title,sku)&&!matchCode(p?.handle,sku))continue;
+        const img=imageFromProduct(p,sku)||safeImage(p.image)||safeImage(p.featured_image);
+        if(img)return img;
+        const path=typeof p.url==="string"?p.url:null;
+        if(path&&path.startsWith("/products/")&&!path.includes("..")){
+          const details=await jsonAt(base+path.replace(/\?.*$/,"")+".js");
+          const detailed=imageFromProduct(details,sku);if(detailed)return detailed;
+        }
       }
     }
-  }
-  return null;
+    throw new Error("No exact image");
+  });
+  try{return await Promise.any(searches);}catch{return null;}
 }
 Deno.serve(async(req:Request)=>{
   const u=new URL(req.url),sku=(u.searchParams.get("sku")||"").trim().toUpperCase();
