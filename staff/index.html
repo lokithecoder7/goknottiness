@@ -2,15 +2,17 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b3747">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>GoKnottiness Staff | Inventory & Billing</title>
 <link rel="icon" type="image/png" href="../assets/gk-icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=20261210-brand-unified"><link rel="stylesheet" href="checkout-v2.css?v=20261211-ux-v2"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261210-brand-unified"><link rel="stylesheet" href="checkout-v2.css?v=20261211-ux-v2"><link rel="stylesheet" href="brand-v3.css?v=20261211-palette-3"></head>
 <body>
-<header class="top"><a class="brand" href="../index.html" aria-label="GoKnottiness website"><span class="staff-brand-emblem" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="staff-brand-wordmark" src="../assets/goknottiness-wordmark.png" alt="GoKnottiness" width="797" height="84"></a><span class="staff-chip">PRIVATE STAFF AREA</span><button type="button" class="top-logout" id="logout" hidden>Sign out</button></header>
+<header class="top"><a class="brand" href="../index.html" aria-label="GoKnottiness website"><span class="staff-brand-emblem" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="staff-brand-wordmark" src="../assets/goknottiness-wordmark.png" alt="GoKnottiness" width="797" height="84"></a><span class="staff-chip"><span class="staff-chip-dot" aria-hidden="true"></span> STUDIO BILLING • PRIVATE</span><button type="button" class="top-logout" id="logout" hidden>Sign out</button></header>
 <main class="shell">
 <section class="setup" id="setup" hidden><h1>Supabase connection pending</h1><p>The Supabase project address is configured, but its public API key has not yet been connected. Billing and stock changes remain disabled until the database tables, inventory import and staff permissions are verified.</p><p class="hint">No demo transactions are saved as real sales.</p></section>
 <section class="login" id="login" hidden><div class="login-copy"><span class="kicker">STAFF PORTAL</span><h1>Private store access.</h1><p>A simpler four-digit sign-in screen for inventory, bills and online orders.</p><p class="hint">Only a server-authorized staff session can access private billing records. The passcode is never stored in this webpage.</p></div><form id="login-form" class="login-form"><div class="pin-lock" aria-hidden="true">⌑</div><h2>Staff access</h2><p class="pin-helper">Enter the four-digit staff passcode.</p><label for="staff-passcode">Staff passcode<input id="staff-passcode" name="staff-passcode" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" autocomplete="off" placeholder="••••" aria-describedby="pin-security-note" required></label><p id="pin-security-note" class="pin-helper">Your passcode is verified securely by Supabase. For protection, repeated incorrect attempts temporarily lock access.</p><button class="primary" type="submit">Unlock staff portal</button><p class="error" id="login-error" role="alert" aria-live="polite"></p></form></section>
 <section id="app" hidden>
 <div class="dashboard-head">
-  <div><span class="kicker">GOKNOTTINESS • STAFF</span><h1>Shop counter</h1><p>Your everyday workspace for quick billing and stock updates.</p></div>
+  <div class="welcome-copy"><span class="kicker">YOUR STUDIO WORKSPACE</span><h1>GoKnottiness <em>Counter</em></h1><p>Thoughtful billing, smoother stock, happier makers.</p></div><div class="welcome-art" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" width="2048" height="2048" loading="eager"></div>
   <div class="head-actions"><span class="sync-status" id="sync-status" role="status" aria-live="polite">Connecting…</span><button class="button" id="refresh" type="button" title="Reload products, stock and orders"><span aria-hidden="true">↻</span> Refresh</button></div>
 </div>
 <div class="metrics" aria-label="Store overview">
@@ -26,24 +28,26 @@
   <button type="button" data-tab="history" aria-controls="tab-history" aria-selected="false"><span aria-hidden="true">◷</span> Stock history</button>
 </nav>
 <section class="panel pos-panel" id="tab-bill">
-  <div class="pos-heading"><div><span class="kicker">NEW SALE</span><h2>Quick checkout</h2><p>Choose products, update quantities and finish the bill.</p></div><span class="keyboard-tip" aria-label="Press slash to search products"><kbd>/</kbd> Focus search</span></div>
+  <div class="pos-heading"><div><span class="kicker"><span aria-hidden="true">✳</span> NEW BILL</span><h2>A beautiful, simple <em>checkout.</em></h2><p>Find a shade, build the basket, confirm the sale. That’s it.</p></div><span class="keyboard-tip" aria-label="Press slash to search products"><kbd>/</kbd> Quick search</span></div>
+<div id="sale-success" class="sale-success" role="status" aria-live="polite" hidden><span class="sale-success-mark" aria-hidden="true">✓</span><div><strong id="sale-success-title">Sale completed</strong><p id="sale-success-details">Stock updated successfully.</p></div><button type="button" id="sale-success-whatsapp">Send via WhatsApp</button><button type="button" id="sale-success-print">Print receipt</button><button type="button" class="sale-success-close" id="sale-success-dismiss" aria-label="Dismiss confirmation">×</button></div>
   <div class="bill-layout">
     <section class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-head"><div><h3 id="catalog-title">Product catalogue</h3><p>Find yarn by name, colour or shade code.</p></div><span id="catalog-count" class="catalog-count" aria-live="polite">Loading…</span></div>
-      <label for="sku-search" class="catalog-search-label"><span class="sr">Search products</span><span class="catalog-search-icon" aria-hidden="true">⌕</span><input id="sku-search" type="search" autocomplete="off" placeholder="Search yarn, shade or SKU…" aria-keyshortcuts="/"></label>
+      <label for="sku-search" class="catalog-search-label"><span class="sr">Search products</span><span class="catalog-search-icon" aria-hidden="true">⌕</span><input id="sku-search" type="search" autocomplete="off" placeholder="Type yarn, shade or scan SKU…" aria-keyshortcuts="/"></label>
+<div class="catalog-tools"><div class="stock-views" id="catalog-stock-views" role="group" aria-label="Filter catalogue by stock availability"><button type="button" class="stock-view active" data-stock-view="available" aria-pressed="true">Available</button><button type="button" class="stock-view" data-stock-view="low" aria-pressed="false">Low stock</button><button type="button" class="stock-view" data-stock-view="out" aria-pressed="false">Out of stock</button></div><span class="catalog-help">Enter to add exact SKU</span></div>
       <div class="product-filters" id="product-filters" role="group" aria-label="Filter by yarn type"></div>
-      <div class="catalog-subhead"><span>AVAILABLE SHADES</span><span>Select a shade to add it</span></div>
+      <div class="catalog-subhead"><span id="catalog-section-label">READY TO SELL</span><span id="catalog-selection-hint">Tap a shade to add it</span></div>
       <div class="sku-search-results" id="sku-search-results" aria-live="polite"><p class="empty">Loading products…</p></div>
     </section>
     <section class="bill-right checkout-panel" id="checkout-panel" aria-labelledby="cart-title">
-      <div class="cart-heading"><div><span class="kicker">YOUR CART</span><h3 id="cart-title">Current bill</h3></div><span id="bill-count" class="cart-counter">0 items</span></div>
-      <div id="bill-lines" class="bill-lines"><div class="cart-empty"><span aria-hidden="true">✦</span><strong>Your bill is empty</strong><p>Select a product on the left to start billing.</p></div></div>
-      <div class="bill-total"><span>Subtotal <small id="bill-units">0 units</small></span><strong id="bill-total">₹0</strong></div>
+      <div class="cart-heading"><div><span class="kicker">CHECKOUT BASKET</span><h3 id="cart-title">Your bill <span aria-hidden="true">✦</span></h3></div><span id="bill-count" class="cart-counter">0 items</span></div>
+      <div id="bill-lines" class="bill-lines"><div class="cart-empty"><span class="cart-empty-art" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" width="2048" height="2048" loading="lazy"></span><strong>Your basket is ready</strong><p>Pick a shade to begin your next sale.</p></div></div>
+      <div class="bill-total"><span>Bill total <small id="bill-units">0 units</small></span><strong id="bill-total">₹0</strong></div>
       <div class="customer-block">
-        <h4>Customer details <small>Required on each bill</small></h4>
+        <h4><span class="section-step">01</span> Customer details <small>Required for each sale</small></h4>
         <div class="fields two"><label for="customer-name">Customer name<input id="customer-name" autocomplete="name" placeholder="Full name" maxlength="80" required></label><label for="customer-phone">Phone number<input id="customer-phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" maxlength="18" required></label></div>
       </div>
-      <div class="payment-block"><label for="payment">Payment method</label>
+      <div class="payment-block"><label for="payment"><span class="section-step">02</span> Payment method</label>
         <div id="payment-options" class="payment-methods" role="group" aria-label="Choose payment method">
           <button type="button" class="payment-option selected" data-payment-method="upi" aria-pressed="true">UPI</button>
           <button type="button" class="payment-option" data-payment-method="cash" aria-pressed="false">Cash</button>
@@ -52,10 +56,10 @@
         </div>
         <select id="payment" class="sr" aria-label="Selected payment method"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select>
       </div>
-      <button id="complete-sale" type="button" class="primary checkout-button" disabled>Add products to start</button>
+      <button id="complete-sale" type="button" class="primary checkout-button" disabled>Review &amp; complete sale</button>
       <p id="bill-error" class="bill-error" role="alert" aria-live="polite"></p>
-      <div class="cart-footer"><button id="clear-bill" type="button" class="text-button" disabled>Clear bill</button><button id="reprint-receipt" type="button" class="text-button" hidden>Reprint last receipt</button></div>
-      <p class="checkout-note">Stock is deducted only when a sale is confirmed. Payment details are not collected here.</p>
+      <div class="cart-footer"><button id="clear-bill" type="button" class="text-button" disabled>Clear bill</button><button id="reshare-whatsapp" type="button" class="text-button" hidden>WhatsApp last receipt</button><button id="reprint-receipt" type="button" class="text-button" hidden>Reprint last receipt</button></div>
+      <p class="checkout-note"><span aria-hidden="true">◈</span> Stock changes only after final confirmation. No payment-card details are collected.</p>
     </section>
   </div>
   <button id="mobile-cart-jump" type="button" class="mobile-cart-jump" hidden><span><strong id="mobile-cart-count">0 items</strong><small id="mobile-cart-total">₹0</small></span><span>Review bill <span aria-hidden="true">↑</span></span></button>
@@ -68,5 +72,6 @@
 <div class="receipt-print" id="printed-receipt" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-wrap" id="adjust-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="adjust-title"><h2 id="adjust-title">Adjust stock</h2><form id="adjust-form"><input type="hidden" id="adjust-sku"><label>New total quantity<input id="adjust-quantity" type="number" min="0" max="100000" required></label><label>Reason for correction<input id="adjust-reason" maxlength="250" minlength="5" required placeholder="Stock recount, received new stock…"></label><label class="check"><input id="adjust-reviewed" type="checkbox"> Mark verified after counting</label><div class="modal-actions"><button type="button" class="button" id="adjust-cancel">Cancel</button><button type="submit" class="primary">Save adjustment</button></div></form></div></div>
-<script src="../assets/inventory-config.js?v=20261210-db-connected"></script><script src="../assets/inventory-client.js?v=20261210-owner-bootstrap"></script><script src="app.js?v=20261211-ux-v2"></script>
+<dialog id="sale-review-dialog" class="sale-review-dialog" aria-labelledby="sale-review-title"><div class="sale-review-top"><span class="kicker">FINAL CHECK</span><button type="button" id="sale-review-x" class="review-x" aria-label="Close sale review">×</button></div><h2 id="sale-review-title">Review this sale</h2><p>Confirm the details before saving the bill and reducing inventory.</p><div id="sale-review-lines" class="sale-review-lines"></div><div class="sale-review-totals"><span>Total to collect</span><strong id="sale-review-total">₹0</strong></div><div class="sale-review-customer" id="sale-review-customer"></div><div class="sale-review-actions"><button type="button" class="button" id="sale-review-cancel">Back to edit</button><button type="button" class="primary" id="sale-review-confirm">Confirm &amp; save bill</button></div></dialog>
+<script src="../assets/inventory-config.js?v=20261210-db-connected"></script><script src="../assets/inventory-client.js?v=20261210-owner-bootstrap"></script><script src="app.js?v=20261211-brand-v3"></script>
 </body></html>
