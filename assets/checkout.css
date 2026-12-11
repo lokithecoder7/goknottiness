@@ -28,3 +28,14 @@ header .brand .wordmark{display:block;max-width:100%;object-fit:contain}
 .checkout-qty button:focus-visible{outline:3px solid #f1b83a;outline-offset:2px}
 .item>b{text-align:right;font-size:15px}
 @media(max-width:560px){.item{gap:8px}.item>b{font-size:13px}.checkout-qty button[data-change]{min-width:35px;min-height:35px}.checkout-qty output{min-width:34px;min-height:35px}.checkout-qty .item-remove{margin-left:8px}}
+
+/* Secure payment choice; displayed only when the server reports PhonePe enabled. */
+.pay-choices{border:1px solid #d6c9b4;border-radius:10px;padding:13px;margin:16px 0;background:#fffdf8}
+.pay-choices legend{color:#0b3747;font-size:14px;font-weight:800;padding:0 7px}
+.pay-choice{display:flex!important;gap:10px;align-items:flex-start;margin:6px 0!important;border:1px solid #e5dac8;border-radius:8px;padding:12px;cursor:pointer;background:#fff}
+.pay-choice:has(input:checked){border-color:#0b3747;background:#f5f8f7}
+.pay-choice input[type="radio"]{width:18px!important;height:18px!important;flex:none;accent-color:#0b3747;margin:1px 0 0}
+.pay-choice span{display:flex;flex-direction:column;gap:4px}
+.pay-choice strong{font-size:13px;color:#0b3747}
+.pay-choice small{font-size:11px;line-height:1.5;color:#706559}
+#payment-note{color:#0b3747;font-weight:700;line-height:1.6}

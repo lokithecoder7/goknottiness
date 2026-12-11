@@ -16,6 +16,14 @@ function readBag(){
  return [...combined.values()];
 }
 let cart=readBag(),stock=new Map(),loaded=false,requestId=crypto.randomUUID(),requesting=false;
+let paymentEnabled=false;
+const payChoice=()=>paymentEnabled?document.querySelector('[name="payment_choice"]:checked')?.value||'online':'pickup';
+function updatePaymentChoice(){
+ const online=payChoice()==='online';
+ $('#submit').textContent=online?'Reserve & pay with PhonePe':'Reserve my yarns';
+ $('#payment-explanation').textContent=online?'Stock is reserved first, then payment takes place securely through PhonePe. An order is only marked paid after server verification.':'Reserve stock without paying online. Our team will confirm payment or pickup before the hold expires.';
+}
+document.getElementById('payment-choices').addEventListener('change',updatePaymentChoice);
 const left=sku=>loaded?Math.max(0,Number(stock.get(sku)||0)):0;
 const allowed=sku=>Math.min(MAX_PER_SHADE,left(sku));
 function validate(){
@@ -84,6 +92,23 @@ $('#order-form').addEventListener('submit',async e=>{
   if(!check.ok){$('#status').textContent=check.message;return;}
   const items=cart.map(l=>({sku:l.shade,qty:l.n}));
   const data=await I.placeOnline(name,phone,items,requestId);
+  // A reservation is not a payment. The order is finalized only by the
+  // server after it verifies PhonePe's transaction status.
+  if(payChoice()==='online'){
+   try{
+    sessionStorage.setItem('gk-phonepe-pending-v1',JSON.stringify({order_id:data.order_id,phone,created_at:Date.now()}));
+    const pay=await I.phonePeCreate(data.order_id,phone);
+    if(pay.status!=='pending'||!/^https:\/\/[^\s]+$/.test(pay.redirect_url||''))
+      throw Error(pay.message||'Payment gateway could not create checkout');
+    const redirect=new URL(pay.redirect_url);
+    if(!redirect.hostname.endsWith('.phonepe.com')||redirect.protocol!=='https:')
+      throw Error('Payment provider returned an unexpected checkout address');
+    location.assign(redirect.href);
+    return;
+   }catch(paymentError){
+    $('#payment-note').textContent='PhonePe payment was not started or confirmed: '+paymentError.message+'. Your yarn is reserved. Do not create a duplicate order; contact our team for payment assistance.';
+   }
+  }else $('#payment-note').textContent='Payment is due at pickup. No online payment was made.';
   $('#order-form').hidden=true;$('#success').hidden=false;
   $('#order-id').textContent=data.order_id;
   $('#expires').textContent=data.reserved_until?new Date(data.reserved_until).toLocaleString('en-IN'):'See your order confirmation';
@@ -98,5 +123,12 @@ $('#order-form').addEventListener('submit',async e=>{
 });
 window.addEventListener('focus',()=>{if(!document.hidden&&!requesting)refresh()});
 if(!I?.configured){$('#setup-notice').hidden=false;render();}
-else refresh();
+else{
+ refresh();
+ I.phonePeConfig().then(config=>{
+  paymentEnabled=!!config?.enabled;
+  $('#payment-choices').hidden=!paymentEnabled;
+  updatePaymentChoice();
+ }).catch(()=>{paymentEnabled=false;$('#payment-choices').hidden=true;updatePaymentChoice()});
+}
 })();

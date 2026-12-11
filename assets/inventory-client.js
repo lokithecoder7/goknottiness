@@ -101,5 +101,15 @@
     if(!response.ok)throw Error(messageFromError(data,response.status));
     return data;
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
+  async function phonePeConfig(){
+    if(!configured)return {enabled:false};
+    return request('/functions/v1/gk-phonepe-payments?action=config');
+  }
+  async function phonePeCreate(orderId,phone){
+    return request('/functions/v1/gk-phonepe-payments',{method:'POST',body:{action:'create',order_id:orderId,phone}});
+  }
+  async function phonePeStatus(orderId,phone){
+    return request('/functions/v1/gk-phonepe-payments',{method:'POST',body:{action:'status',order_id:orderId,phone}});
+  }
+  window.GKInventory=Object.freeze({configured,available,placeOnline,phonePeConfig,phonePeCreate,phonePeStatus,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
 })();
