@@ -37,6 +37,16 @@ function photoCandidates(p,code){
  const candidates=[];
  const known=verifiedPhoto(p,code);
  if(known)candidates.push(known);
+ // The supplier may store its photo under an opaque Shopify CDN filename.
+ // Resolve the exact SKU against trusted retailers before trying guessed paths.
+ // The public lookup responds with an HTTP redirect to the real shade image,
+ // never to a different colour. Includes Desire DSR064 Crimson Velvet.
+ const safeCode=String(code).trim().toUpperCase();
+ if(/^[A-Z]{2,6}[A-Z0-9_-]{2,14}$/.test(safeCode)){
+  const shade=p.colors.find(v=>v[0]===safeCode)?.[1]||p.variants.find(v=>v[0]===safeCode)?.[1]||"";
+  const query=new URLSearchParams({sku:safeCode,name:p.name,shade});
+  candidates.push("https://bjwdokjhjlyvxvwyqooy.supabase.co/functions/v1/gk-yarn-photo?"+query.toString());
+ }
  /* Only these 12 products have a verified Knitting Happiness source page. */
  if(!p.source||p.id>11)return candidates;
  const suffixes=[code+".jpg"];
