@@ -5,6 +5,8 @@ const sources = [
   "https://pradhanembroiderystores.in",
   "https://knittinghappiness.com",
   "https://yarnbasket.in",
+  "https://yarnwonders.com",
+  "https://www.woolcraftstore.com",
 ];
 const memory = new Map<string, { url: string | null; expires: number }>();
 const maxEntries = 1200;
@@ -17,6 +19,10 @@ const photoHosts = new Set([
   "www.knittinghappiness.com",
   "yarnbasket.in",
   "www.yarnbasket.in",
+  "yarnwonders.com",
+  "www.yarnwonders.com",
+  "woolcraftstore.com",
+  "www.woolcraftstore.com",
 ]);
 const namePaths: Record<string,string> = {
   desire:"desire-knitting-yarn",
