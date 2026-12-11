@@ -298,13 +298,13 @@ $('#complete-sale').addEventListener('click',()=>{
  if(!/^[0-9+ ()-]{8,18}$/.test(phone)){$('#bill-error').textContent='Enter a valid customer phone number.';$('#customer-phone').focus();return;}
  if(bill.some(l=>{const shade=stock.find(s=>s.sku===l.sku);return !shade||l.qty>available(shade)||l.qty>99;})){renderBill();toast('Check basket quantities');return;}
  const items=bill.map(l=>({...l})),total=items.reduce((sum,l)=>{const shade=stock.find(s=>s.sku===l.sku);return sum+product(shade).mrp_inr*l.qty},0);
- pendingReview={name,phone,method,items,requestId:billId,total};
+ pendingReview={name,phone,method,items,requestId:billId,total,whatsappConsent:$("#whatsapp-receipt-consent").checked};
  $('#sale-review-lines').innerHTML=items.map(l=>{
   const shade=stock.find(s=>s.sku===l.sku),p=product(shade);
   return '<div class="review-line"><span><strong>'+esc(p.name)+' · '+esc(shade.shade_name||shade.sku)+'</strong><small>'+esc(l.sku)+' · '+l.qty+' × '+fmt(p.mrp_inr)+'</small></span><strong>'+fmt(l.qty*p.mrp_inr)+'</strong></div>';
  }).join('');
  $('#sale-review-total').textContent=fmt(total);
- $('#sale-review-customer').textContent=name+' · '+phone+' · '+method.toUpperCase();
+ $('#sale-review-customer').textContent=name+' · '+phone+' · '+method.toUpperCase()+' · '+(pendingReview.whatsappConsent?'WhatsApp receipt authorized':'No WhatsApp receipt authorization');
  $('#bill-error').textContent='';
  $('#sale-review-dialog').showModal();
 });
@@ -360,11 +360,37 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
  $('#sale-success-title').textContent='Bill #'+data.receipt_no+' saved successfully';
  $('#sale-success-details').textContent=fmt(data.total_inr??sale.total)+' · '+sale.method.toUpperCase()+' payment · Inventory updated';
  $('#sale-success').hidden=false;
+ const delivery=$('#sale-success-delivery');
+ delivery.textContent=sale.whatsappConsent?'Submitting WhatsApp receipt automatically…':'WhatsApp not sent: customer consent was not recorded.';
  bill=[];billId=crypto.randomUUID();$('#customer-name').value='';$('#customer-phone').value='';$('#sku-search').value='';
+ $('#whatsapp-receipt-consent').checked=false;
  $('#bill-error').textContent='';
  busy=false;renderBill();
+ if(sale.whatsappConsent){
+  try{
+   const result=await I.sendPosReceipt(data.order_id);
+   const outcome=result?.status||'error';
+   if(outcome==='submitted'){
+    delivery.textContent='WhatsApp receipt accepted by Meta. Delivery to the customer is not yet confirmed.';
+    delivery.dataset.status='submitted';
+    $('#sale-success-whatsapp').textContent='Share manually again';
+   }else if(outcome==='not_configured'){
+    delivery.textContent='Automatic WhatsApp is not activated yet. Meta credentials and an approved receipt template are required. Manual sharing is available.';
+    delivery.dataset.status='pending';
+   }else if(outcome==='processing'){
+    delivery.textContent='WhatsApp receipt already being processed. Check status before sending again.';
+    delivery.dataset.status='pending';
+   }else{
+    delivery.textContent='Automatic WhatsApp: '+(result?.message||'Could not confirm submission')+'. Use manual sharing if needed.';
+    delivery.dataset.status='warning';
+   }
+  }catch(err){
+   delivery.textContent='Automatic WhatsApp could not be confirmed: '+err.message+'. Your bill remains saved; check before resending.';
+   delivery.dataset.status='warning';
+  }
+ }
  try{await refresh()}catch(err){toast('Bill saved, but stock refresh failed: '+err.message)}
- toast('Bill saved. Use WhatsApp to share the receipt or Print for paper copy.');
+ toast('Bill saved successfully. '+(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.'));
 });
 $('#sale-success-print').addEventListener('click',()=>{if(lastReceipt)window.print()});
 $('#sale-success-whatsapp').addEventListener('click',()=>{

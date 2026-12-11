@@ -208,3 +208,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .sku-search-results .sku-details strong{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.sku-search-results .catalog-step-btn{transition:none}}
+
+/* Transactional receipt opt-in and automatic submission feedback */
+.wa-consent-row{display:flex!important;align-items:flex-start;gap:11px;margin:16px 22px 2px;padding:13px 14px;border:1px solid #dfd2b9;border-radius:8px;background:#fff7e6;color:#0b3747;cursor:pointer;line-height:1.4}
+.wa-consent-row input[type="checkbox"]{appearance:auto!important;flex:none;display:block!important;width:19px!important;height:19px!important;min-width:19px;margin:2px 0 0!important;padding:0!important;accent-color:#0b3747;cursor:pointer}
+.wa-consent-row span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wa-consent-row strong{font-size:12px;font-weight:800;color:#0b3747}
+.wa-consent-row small{font-size:11px;font-weight:500;line-height:1.5;color:#6f6252}
+.wa-consent-row:has(input:checked){border-color:#b3944f;background:#fff0c6}
+.wa-delivery-status{font-weight:700!important;line-height:1.5;font-size:11px!important;margin:7px 0 0!important;color:#675b45!important}
+.wa-delivery-status[data-status="submitted"]{color:#25624b!important}
+.wa-delivery-status[data-status="warning"]{color:#a35034!important}
+.wa-delivery-status[data-status="pending"]{color:#8e6b28!important}
+@media(max-width:600px){.wa-consent-row{margin-left:15px;margin-right:15px}}

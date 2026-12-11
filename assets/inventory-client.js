@@ -82,5 +82,24 @@
     if(!await ensureSession())throw Error('Staff session expired');
     return request('/rest/v1/rpc/'+action,{method:'POST',staff:true,body:params});
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,signInPin,signOut,ensureSession,table,tableAll,rpc,get userId(){return staffSession?.user_id||null}});
+  async function sendPosReceipt(orderId){
+    if(!await ensureSession())throw Error('Staff session expired');
+    if(!/^[a-f0-9-]{36}$/i.test(String(orderId||'')))throw Error('Receipt ID is missing');
+    let response;
+    try{
+      response=await fetch(url+'/functions/v1/gk-send-pos-receipt',{
+        method:'POST',headers:{
+          apikey:key,Authorization:'Bearer '+staffSession.access_token,
+          'Content-Type':'application/json'
+        },
+        cache:'no-store',
+        body:JSON.stringify({order_id:orderId,customer_opt_in:true})
+      });
+    }catch(_){throw Error('Could not connect to the WhatsApp delivery service')}
+    const raw=await response.text();
+    let data=null;try{data=JSON.parse(raw)}catch(_){data={message:raw}}
+    if(!response.ok)throw Error(messageFromError(data,response.status));
+    return data;
+  }
+  window.GKInventory=Object.freeze({configured,available,placeOnline,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
 })();
