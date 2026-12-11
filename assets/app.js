@@ -44,7 +44,7 @@ document.addEventListener("load",e=>{
 
 /* ---------- state ---------- */
 let state={fibre:"All",weight:"All",q:"",sort:"featured"};
-let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart-v3")||"[]").filter(l=>P[l.id])}catch(e){}
+let cart=[];try{cart=JSON.parse(localStorage.getItem("gk-cart-v3")||"[]").filter(l=>P[l.id]&&Number.isInteger(l.n)&&l.n>0)}catch(e){}
 const save=()=>{try{localStorage.setItem("gk-cart-v3",JSON.stringify(cart))}catch(e){}};
 
 /* ---------- cards ---------- */
@@ -84,12 +84,19 @@ document.addEventListener("click",e=>{
  const q=e.target.closest("[data-qv]");if(q)openQV(+q.dataset.qv);
 });
 renderShop();
+window.addEventListener('gk:stock-updated',()=>{
+ if(!$("#qv").hidden)renderShadeGallery(P[qv.id]);
+});
 
 /* ---------- cart ---------- */
 function add(id,n,shade){
+ const live=window.GKCustomerStock;
+ if(!shade||!live?.ready){toast("Live stock is being checked. Please retry.");return false;}
+ const remaining=Math.max(0,live.maxFor(shade)-live.inBag(shade));
+ if(!Number.isInteger(n)||n<1||n>remaining){toast("Only "+remaining+" more available for this shade (maximum 5 per shade).");return false;}
  const k=cart.find(l=>l.id===id&&l.shade===shade);
  if(k)k.n+=n;else cart.push({id,n,shade});
- save();renderCart();bump();toast(`${P[id].name} added`);
+ save();renderCart();bump();toast(P[id].name+" added");return true;
 }
 function bump(){const c=$("#cart-count");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump")}
 function renderCart(){
@@ -103,10 +110,16 @@ function renderCart(){
  $("#clear").hidden=!cart.length;
 }
 $("#cart-items").addEventListener("click",e=>{
- const t=e.target.closest("button");if(!t)return;const d=t.dataset;
- if(d.inc!=null)cart[+d.inc].n++;
- if(d.dec!=null&&--cart[+d.dec].n<1)cart.splice(+d.dec,1);
- if(d.rm!=null)cart.splice(+d.rm,1);
+ const t=e.target.closest("button");if(!t)return;
+ const d=t.dataset,live=window.GKCustomerStock;
+ if(d.inc!=null){
+  const l=cart[Number(d.inc)];
+  if(!l||!live?.ready||live.inBag(l.shade)>=live.maxFor(l.shade)){toast("Available stock limit reached.");return}
+  l.n++;
+ }else if(d.dec!=null){
+  const i=Number(d.dec),l=cart[i];if(!l)return;
+  if(--l.n<1)cart.splice(i,1);
+ }else if(d.rm!=null){cart.splice(Number(d.rm),1)}
  save();renderCart();
 });
 $("#clear").addEventListener("click",()=>{cart=[];save();renderCart()});
@@ -142,7 +155,9 @@ function showQVPhoto(p){
 function renderShadeGallery(p){
  const gallery=$("#qv-shade-gallery");if(!gallery)return;
  const query=(qv.photoQuery||"").trim().toLowerCase();
+ const live=window.GKCustomerStock;
  const matching=p.colors.filter(v=>(v[0]+" "+v[1]).toLowerCase().includes(query));
+ if(live?.ready)matching.sort((a,b)=>Number(live.available(b[0])>0)-Number(live.available(a[0])>0));
  gallery.innerHTML=matching.slice(0,qv.photoLimit).map(v=>
   '<button type="button" class="qv-shade-item" data-photo-code="'+esc(v[0])+'" aria-label="Preview '+esc(v[1])+' ('+esc(v[0])+')" aria-pressed="'+(v[0]===qv.shade)+'">'
   +'<span class="qv-shade-art">'+art(p,v[0])+'</span>'
@@ -191,8 +206,13 @@ $("#qv-shades").addEventListener("click",e=>{
  showQVPhoto(P[qv.id]);renderShadeGallery(P[qv.id]);
 });
 $("#qv-minus").addEventListener("click",()=>{qv.n=Math.max(1,qv.n-1);$("#qv-qty").textContent=qv.n});
-$("#qv-plus").addEventListener("click",()=>{qv.n=Math.min(99,qv.n+1);$("#qv-qty").textContent=qv.n});
-$("#qv-add").addEventListener("click",()=>{const p=P[qv.id];if(!p.colors.length){window.open("https://wa.me/"+WA+"?text="+encodeURIComponent("Hi GoKnottiness! Please confirm shade options for "+p.name)," _blank".trim(),"noopener");return}if(!qv.shade){toast("Select a shade first");return}add(qv.id,qv.n,qv.shade);closeOv("#qv");openCart()});
+$("#qv-plus").addEventListener("click",()=>{
+ const live=window.GKCustomerStock;
+ const max=qv.shade&&live?.ready?Math.max(0,live.maxFor(qv.shade)-live.inBag(qv.shade)):0;
+ if(qv.n>=max)return;
+ qv.n=Math.min(max,qv.n+1);$("#qv-qty").textContent=qv.n;
+});
+$("#qv-add").addEventListener("click",()=>{const p=P[qv.id];if(!p.colors.length){window.open("https://wa.me/"+WA+"?text="+encodeURIComponent("Hi GoKnottiness! Please confirm shade options for "+p.name)," _blank".trim(),"noopener");return}if(!qv.shade){toast("Select a shade first");return}if(add(qv.id,qv.n,qv.shade)){closeOv("#qv");openCart()}});
 $("#qv-close").addEventListener("click",()=>closeOv("#qv"));
 $("#qv").addEventListener("click",e=>{if(e.target.id==="qv")closeOv("#qv")});
 

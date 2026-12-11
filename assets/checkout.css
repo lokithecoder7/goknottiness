@@ -6,3 +6,25 @@ header .brand .mark-frame{position:relative;display:block;width:48px;height:48px
 header .brand .mark-frame img{position:absolute;left:50%;top:50%;width:132px;height:132px;max-width:none;transform:translate(-50%,-50%);object-fit:contain}
 header .brand .wordmark{display:block;max-width:100%;object-fit:contain}
 @media(max-width:760px){header .brand .mark-frame{width:38px;height:38px;flex-basis:38px}header .brand .mark-frame img{width:104px;height:104px}}
+
+
+/* Inventory-aware checkout controls */
+.item{align-items:flex-start;gap:18px}
+.item-info{min-width:0;flex:1}
+.item-info strong{font-size:15px;color:#0b3747}
+.item-info>small{overflow-wrap:anywhere}
+.item-stock{display:inline-block;margin-top:9px;padding:5px 8px;border-radius:5px;background:#eaf0e8;color:#2d6347;font-size:11px;font-weight:750}
+.item-stock.shortage{background:#f9e7df;color:#963d2e}
+.item-warning{background:linear-gradient(90deg,#fff6ef,transparent);border-left:3px solid #c68551;padding-left:12px}
+.checkout-qty{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:13px}
+.checkout-qty button[data-change]{min-width:39px;min-height:39px;border:0;background:#0b3747;color:#fff;font-size:22px;font-weight:800;cursor:pointer}
+.checkout-qty button[data-change="1"]{background:#f1b83a;color:#0b3747}
+.checkout-qty button[data-change]:disabled{background:#e4e0d8;color:#8c8170;cursor:not-allowed}
+.checkout-qty output{min-width:38px;min-height:39px;display:grid;place-items:center;border-top:1px solid #dacfb7;border-bottom:1px solid #dacfb7;background:#fff;color:#0b3747;font-weight:800;font-variant-numeric:tabular-nums}
+.checkout-qty button:first-child{border-radius:6px 0 0 6px}
+.checkout-qty button[data-change="1"]{border-radius:0 6px 6px 0}
+.checkout-qty .item-remove,.checkout-qty .item-fix{margin-left:11px;border:0;background:transparent;color:#8d4037;padding:9px 0;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.checkout-qty .item-fix{color:#145f51;margin-left:12px}
+.checkout-qty button:focus-visible{outline:3px solid #f1b83a;outline-offset:2px}
+.item>b{text-align:right;font-size:15px}
+@media(max-width:560px){.item{gap:8px}.item>b{font-size:13px}.checkout-qty button[data-change]{min-width:35px;min-height:35px}.checkout-qty output{min-width:34px;min-height:35px}.checkout-qty .item-remove{margin-left:8px}}
