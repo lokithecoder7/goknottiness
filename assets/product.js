@@ -12,7 +12,7 @@ const p=P.find(item=>slugFor(item)===requested)||(!requested?P[0]:null);
 if(!p){$("#product-name").textContent="Yarn not found";$("#product-description").innerHTML='<a href="index.html#shop">Browse the yarn collection ↗</a>';$("#product-detail").classList.add("missing-product");return}
 let selected=null,quantity=1,visible=p.id===0?p.colors.length:12,needle="",recent=safeRead("gk-recent-v1",[]),cart=safeRead("gk-cart-v3",[]);
 cart=Array.isArray(cart)?cart.filter(line=>Number.isInteger(line.id)&&P[line.id]&&Number.isFinite(line.n)&&line.n>0):[];
-const shadeLabel=(product,code)=>{const s=product.colors.find(v=>v[0]===code);return s?s[0]+" · "+s[1]:code||"Shade not selected"};
+const shadeLabel=(product,code)=>{const s=product.colors.find(v=>v[0]===code);return s?(s[0]===s[1]?s[0]:s[0]+" · "+s[1]):code||"Shade not selected"};
 function art(product,shade,loading="lazy"){
  const code=shade||product.variants[0]?.[0]||product.colors[0]?.[0]||"";
  const urls=photoCandidates(product,code);
