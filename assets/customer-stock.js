@@ -63,7 +63,8 @@ function mark(btn,sku){
  btn.removeAttribute('aria-label');
  let note=btn.querySelector('.gk-stock-amount');
  if(!note){note=document.createElement('span');note.className='gk-stock-amount';btn.append(note)}
- note.textContent=!loaded?'Checking':n?n+' available':'Sold out';
+ const availableText=!loaded?'Checking':n?n+' available':'Sold out';
+ if(note.textContent!==availableText)note.textContent=availableText;
 }
 function activeShade(){return [...document.querySelectorAll('#shade-grid [data-shade]')].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.shade||''}
 function updatePDP(){
@@ -91,7 +92,10 @@ function updateQV(){
  if(sku&&loaded)add.textContent=left<1?'Unavailable in requested quantity':'Add selected shade to bag';
  let note=$('#gk-qv-stock');
  if(!note){note=document.createElement('p');note.id='gk-qv-stock';note.className='gk-stock-note';select.insertAdjacentElement('afterend',note)}
- note.textContent=!loaded?'Checking live stock…':!sku?'Choose a shade':available(sku)+' available · '+left+' more can be added (max 5)';
+ const statusText=!loaded?'Checking live stock…':!sku?'Choose a shade':available(sku)+' available · '+left+' more can be added (max 5)';
+ // #qv-shades is observed for child changes; writing identical text would
+ // schedule an endless observer -> render -> observer microtask loop.
+ if(note.textContent!==statusText)note.textContent=statusText;
  const gallery=[...document.querySelectorAll('#qv-shade-gallery [data-photo-code]')];
  for(const b of gallery)mark(b,b.dataset.photoCode);
  if(loaded)stableSort(gallery,b=>available(b.dataset.photoCode)?0:1);
