@@ -87,13 +87,20 @@ async function audit(page,name,mode){
       screen:innerWidth,doc:document.documentElement.scrollWidth
      }));
      const overflow=Math.max(0,metrics.doc-metrics.screen);
-     if(overflow>3){blockers++;console.error('OVERFLOW '+name+' '+width+' +'+overflow+'px');}
-     else passes++;
+     if(overflow>3){
+      blockers++;
+      const offenders=await page.evaluate(()=>[...document.querySelectorAll('body *')].map(e=>{
+       const b=e.getBoundingClientRect();
+       return {tag:e.tagName.toLowerCase(),id:e.id,cls:typeof e.className==='string'?e.className.slice(0,60):'',right:Math.round(b.right),width:Math.round(b.width)};
+      }).filter(x=>x.right>innerWidth+3&&x.width>0).slice(0,12));
+      console.error('OVERFLOW '+name+' '+width+' +'+overflow+'px offenders='+JSON.stringify(offenders));
+      findings.push({page:name,viewport:width,category:'overflow-details',offenders});
+     }else passes++;
      findings.push({page:name,viewport:width,category:'layout',overflowPx:overflow});
-     if(width===390||width===1440){
+     if(width===320||width===390||width===1440){
       await page.screenshot({path:path.join(out,name+'-'+width+'.png'),
        fullPage:true,animations:'disabled'});
-      await audit(page,name,width);
+      if(width!==320)await audit(page,name,width);
      }
     }
     if(staff){
