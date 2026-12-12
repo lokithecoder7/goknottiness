@@ -51,6 +51,23 @@ async function audit(page,name,mode){
  for(const x of issues)console.log('  '+x.impact+' '+x.id+' count='+x.count+' '+JSON.stringify(x.samples.slice(0,1).map(v=>v.target)));
  findings.push({page:name,viewport:mode,category:'accessibility',issues});
 }
+async function verifyDialogKeyboard(page,selector,scope){
+ const first=await page.evaluate(sel=>{
+  const root=document.querySelector(sel);
+  const items=[...root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(e=>e.getClientRects().length);
+  if(!items.length)return false;
+  items[0].focus();
+  return true;
+ },selector);
+ if(!first){blockers++;findings.push({page:scope,category:'keyboard',message:'No focusable item in dialog'});return;}
+ await page.keyboard.press('Shift+Tab');
+ const trapped=await page.evaluate(sel=>document.querySelector(sel).contains(document.activeElement),selector);
+ if(trapped)passes++;else{
+  blockers++;
+  findings.push({page:scope,category:'keyboard',message:'Shift+Tab escaped active dialog'});
+  console.error('FOCUS TRAP FAILED '+scope);
+ }
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const url='http://127.0.0.1:'+server.address().port;
@@ -115,13 +132,16 @@ async function audit(page,name,mode){
     if(name==='homepage'){
      await page.locator('#search-open').click();
      await audit(page,'home-search','overlay');
+     await verifyDialogKeyboard(page,'#search-ov','home-search');
      await page.locator('#search-close').click();
      await page.locator('#cart-open').click();
      await audit(page,'home-cart','drawer');
+     await verifyDialogKeyboard(page,'#drawer','home-cart');
     }
     if(name==='desire'){
      await page.locator('#cart-open').click();
      await audit(page,'product-cart','drawer');
+     await verifyDialogKeyboard(page,'#cart-drawer','product-cart');
     }
     if(errors.length){
      blockers+=errors.length;
