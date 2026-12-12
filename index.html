@@ -173,8 +173,8 @@ main>.section,.trust,.cta-final{isolation:isolate}
 @media(max-width:740px){#shop .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}#shop .card-img .photo-quick{opacity:1;transform:none;bottom:8px;left:8px;right:8px;padding:8px;font-size:11px}#shop .card-body{padding:12px;gap:7px}#shop .card-blend{font-size:11px;min-height:40px}#shop .card-foot{align-items:end;gap:6px}#shop .card-foot .add{padding:9px 10px;font-size:12px}#qv-art{min-height:230px}#qv-art .yarn-photo{max-height:280px}#qv-blend .qv-spec{font-size:11px}}
 @media(max-width:360px){#shop .toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}#shop .toolbar>*{width:100%;min-width:0}#shop .grid{grid-template-columns:1fr}#shop .card-blend{min-height:auto}#shop .card-img .photo-quick{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#shop .yarn-card,#shop .card-img .yarn-photo,#shop .card-img .photo-quick{transition:none!important;transform:none!important}}
-</style><link rel="stylesheet" href="assets/mobile-fit.css?v=20261212-mobile-v1"></head>
-<body>
+</style><link rel="stylesheet" href="assets/mobile-fit.css?v=20261212-mobile-v1"><meta name="robots" content="noindex,nofollow,noarchive"><link rel="stylesheet" href="assets/dev-banner.css?v=20261212"></head>
+<body><div class="gk-dev-banner" role="status">GO KNOTTINESS · DEVELOPMENT TEST SITE · NO REAL PAYMENTS OR CUSTOMER ORDERS</div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="announce"><p>✦ Order on WhatsApp · Visit our yarn &amp; craft studio in Electronic City, Bengaluru ✦</p></div>
 
@@ -351,13 +351,13 @@ main>.section,.trust,.cta-final{isolation:isolate}
 <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Your bag" tabindex="-1">
   <div class="drawer-head"><h3>Your craft bag</h3><button class="icon-btn" id="cart-close" aria-label="Close bag">✕</button></div>
   <div class="drawer-body" id="cart-items"></div>
-  <div class="drawer-foot"><div class="total"><span>Estimated total</span><b id="cart-total">₹0</b></div><a class="btn btn-gold block" id="checkout" target="_blank" rel="noopener" href="#">Order on WhatsApp</a><button class="link-btn" id="clear">Clear bag</button><small>No payment is taken online. We confirm shades, stock and final price on WhatsApp.</small></div>
+  <div class="drawer-foot"><div class="total"><span>Estimated total</span><b id="cart-total">₹0</b></div><a class="btn btn-gold block" id="checkout" href="#">Review bag &amp; reserve</a><button class="link-btn" id="clear">Clear bag</button><small>No payment is taken online. We confirm shades, stock and final price on WhatsApp.</small></div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/inventory-config.js?v=20261210-db-connected"></script>
 <script src="assets/inventory-client.js?v=20261210-pin-ui-v1"></script>
 <script src="assets/catalogue.js?v=20261212-official-yarn-weights"></script>
-<script src="assets/app.js?v=20261212-hide-unconfigured-products"></script>
+<script src="assets/app.js?v=20261212-dev-checkout-isolated"></script>
 <script src="assets/customer-stock.js?v=20261211-stock-guard-v2"></script>
 <script>
 /* Editorial product scrollytelling, informed by GSAP ScrollTrigger concepts.
@@ -419,5 +419,5 @@ new ResizeObserver(()=>{if(!drawPending)drawPending=requestAnimationFrame(measur
 measure();
 }
 })();
-</script><script>document.getElementById("footer-year").textContent=new Date().getFullYear();</script></body>
+</script><script>document.getElementById("footer-year").textContent=new Date().getFullYear();</script><script src="assets/dev-safety.js?v=20261212"></script></body>
 </html>

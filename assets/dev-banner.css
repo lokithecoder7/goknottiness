@@ -1,0 +1,8 @@
+/* Development environment banner; separate from production styles. */
+.gk-dev-banner{position:relative;z-index:120;background:#f7d48f;color:#3d300e;
+ text-align:center;padding:8px 12px;font:800 11px/1.4 system-ui,-apple-system,sans-serif;
+ letter-spacing:.075em;border-bottom:2px solid #d8a14f}
+.gk-dev-toast{position:fixed;z-index:1000;bottom:20px;left:50%;transform:translateX(-50%);
+ background:#0b3747;color:#fff;border-radius:8px;box-shadow:0 8px 32px #0003;
+ padding:13px 17px;max-width:calc(100vw - 24px);font:600 13px/1.4 system-ui,sans-serif}
+@media(max-width:600px){.gk-dev-banner{padding:8px 9px;font-size:10px;letter-spacing:.03em}.gk-dev-toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}}

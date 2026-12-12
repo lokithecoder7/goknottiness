@@ -1,70 +1,47 @@
-# GoKnottiness — isolated manual QA environment
+# GoKnottiness testing environment — implementation status (12 Dec 2026)
 
-Status: **PREPARING**. GitHub branch `develop` exists, forked from the latest
-`elite-redesign` source. The branch is **fail-closed**: `assets/inventory-config.js`
-does not connect to production and contains no development credentials yet.
+## Created and verified
+- GitHub `develop` branch, isolated from `elite-redesign`.
+- Supabase development project `zxzudirblgbrafizmvha` (Mumbai, ap-south-1).
+- All six existing production schema migrations replayed onto development, **no production data copied**.
+- 17 catalogue product definitions and 473 shade/SKU identities; **all on-hand quantities are synthetic**. BLK003 baseline 16; zero customer orders.
+- Dev-exclusive PIN gate (bcrypt) and separate development staff identity, provisioned on first successful PIN login.
+- Four DEV Edge Functions deployed: `gk-pos-login`, `gk-yarn-photo`, `gk-send-pos-receipt`, `gk-phonepe-payments`. WhatsApp is disabled. PhonePe is sandbox-only and not activated.
+- Anon online reservation RPC executable **in development only** for manual checkout testing. Production permissions unchanged.
+- Staff PIN checks (correct and incorrect), online reservation/idempotency/quantity/stock-ledger smoke tests passed and rolled back.
+- New Dev website config points exclusively to `zxzudirblgbrafizmvha` and refuses the production Supabase ref.
+- Dev banner, `robots.txt` indexing disallow, WhatsApp click protection, and test cart → `checkout.html` routing added on `develop` only.
 
-## Intended environment map
+## Not yet externally available
+- `dev.goknottiness.com` still needs a separate Hostinger website/document root and Git deployment from `develop` (not the production branch).
+- This connected ChatGPT environment has GitHub and Supabase access, but no Hostinger website/DNS control. **Never set the subdomain root to production public_html.**
+- The test site should have Hostinger directory password/access restriction. No credentials should enter GitHub.
+- Live rendering / browser and payment sandbox end-to-end testing have NOT been carried out; the subdomain is not hosted yet.
 
-| Component | Production | Development |
-| --- | --- | --- |
-| Website | https://goknottiness.com | https://dev.goknottiness.com |
-| Hostinger deployment branch | elite-redesign | develop |
-| Supabase | existing bjwdokjhjlyvxvwyqooy | a new, separate Supabase project |
-| Stock | real business quantities | synthetic test quantities |
-| Staff PIN | securely configured server-side | separate test identity and PIN |
-| Payments | actual merchant payments (when activated) | PhonePe sandbox ONLY |
-| WhatsApp | real opt-in receipts (when activated) | disabled / test-only |
-| Reset | auditable adjustments; no bulk wipe | test database may be reseeded |
+## Isolation checks
+- Prod project: `bjwdokjhjlyvxvwyqooy`; dev project: `zxzudirblgbrafizmvha`.
+- Production `elite-redesign` config must stay on prod; development `develop` config must stay on dev.
+- Dev POS login will create a separate Auth user with internal `dev-pos@goknottiness.invalid` after a valid DEV PIN, NOT real owner account.
+- Dev WhatsApp Edge Function always declines requests without contacting Meta.
+- Dev PhonePe function is hardcoded to sandbox endpoints and requires credentials + enable flag; it cannot use live endpoints.
 
-## Deployment gate (DO NOT bypass)
+## Back-office links
+- [Development Supabase dashboard](https://supabase.com/dashboard/project/zxzudirblgbrafizmvha)
+- [Development GitHub branch](https://github.com/lokithecoder7/goknottiness/tree/develop)
 
-1. Create a separate Supabase project under the approved GoKnottiness organization.
-   Confirm cost before creating if the provider quotes a nonzero charge.
-2. Recreate the database schema, RPCs, RLS, functions and staff roles in development.
-   **Do not clone production customer names, phone numbers, authentication users,
-   receipts, payments, or live stock counts.**
-3. Seed product catalogue and synthetic quantities. Create a distinct development
-   owner/staff login. Ensure development Edge Functions permit ONLY
-   `https://dev.goknottiness.com` and authorised local testing origins, never
-   broad wildcard origins. Ensure production functions remain restricted to
-   production domains.
-4. Populate the NEW Supabase URL/publishable key in the development branch's
-   `assets/inventory-config.js`. The guard explicitly rejects the production project
-   and disallows use from an unexpected hostname. Public keys are not secrets;
-   server-only credentials must never appear in GitHub or browser code.
-5. Configure the Hostinger `dev` subdomain with **its own document root**
-   (not production `public_html`) and deploy `develop`, not `elite-redesign`.
-   Restrict the test site with password/access control and prevent indexing.
-6. Test connectivity, staff PIN authorization, checkout, and the isolation boundary
-   *before* creating any test sale. Confirm dev stock changes leave production
-   inventory untouched, using only read-only production snapshots for comparison.
-7. Connect PhonePe test credentials to dev Edge Functions only. Keep the gateway
-   disabled until verified merchant setup and webhook sandbox support are confirmed.
+## Reset and test scripts
+- `backend/dev/environment.sql`: dev-only marker + baseline schema.
+- `backend/dev/seed.sql`: original test-only catalogue and synthetic stock counts, no real quantities.
+- `backend/dev/permissions.sql`: temporary anonymous reservation permission on dev only.
+- `backend/dev/reset.sql`: database-guarded test reset. Clears dev orders/events and restores baseline, but never staff PIN.
+- `backend/dev/qa-smoke.sql`: transactional reservation/idempotency/oversell test that always rolls back.
 
-## Manual QA — scenarios and acceptance criteria
-
-| ID | Test | Required result |
-| --- | --- | --- |
-| QA-01 | Load test storefront on 320 / 375 / 390 / 430px and tablet | No sideways overflow or inaccessible controls |
-| QA-02 | Test staff PIN and wrong PIN | Valid test staff can enter; invalid PIN rejected |
-| QA-03 | Filter POS by product, yarn weight, stock view and search | Correct intersected product/shade results |
-| QA-04 | Sale of 2 units of synthetic BLK003 stock | Bill saved once; on-hand decreases by exactly 2 |
-| QA-05 | Double submission/retry of same bill | One receipt and one stock deduction |
-| QA-06 | Attempt overselling and unknown SKU | No bill or invalid deduction |
-| QA-07 | Void a test bill | Stock restored exactly once, audit events retained |
-| QA-08 | Create online reservation | Reserved rises, on-hand unchanged |
-| QA-09 | Reservation expires / cancellation | Reserved stock released |
-| QA-10 | Successful PhonePe sandbox payment | Server verifies transaction; order finalized once |
-| QA-11 | Failed, pending and replayed PhonePe statuses | No false success; no duplicate charges |
-| QA-12 | Offline / API timeout | No assumed successful bill, no unintended stock mutations |
-| QA-13 | WhatsApp opt-out | No WhatsApp receipt sent |
-| QA-14 | Dev sale isolation | Production stock, orders, and auth data unchanged |
-
-### Release rules
-
-- Do not merge development changes into production without passing the relevant
-  scenarios above and reviewing any known failures.
-- No test transaction should use the live merchant UPI QR.
-- Database schema changes must be auditable and applied to development first.
-- Test resets are allowed **only** in the isolated development database.
+## QA targets
+1. Staff PIN login, wrong PIN lockout and signout.
+2. POS stock search and intersection of yarn type / yarn weight / stock availability.
+3. Confirm test BLK003 sale of 2 restores to baseline 16 after reset.
+4. Online reservation at dummy phone, 20-minute hold, expiry and cancellation.
+5. Duplicate request protection, oversell rejection, and inventory ledger checks.
+6. No real WhatsApp sends, no live payment, no dev -> prod URL requests.
+7. PhonePe sandbox only after merchant sandbox credentials provided and enabled.
+8. Mobile responsive checks at 320, 375, 390, 430, 768 and 1024 px.

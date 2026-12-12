@@ -14,8 +14,8 @@
   const allowedHosts = new Set(["dev.goknottiness.com", "localhost", "127.0.0.1"]);
   const prodProjectRef = "bjwdokjhjlyvxvwyqooy";
   const candidate = {
-    url: "",
-    publishableKey: ""
+    url: "https://zxzudirblgbrafizmvha.supabase.co",
+    publishableKey: "sb_publishable_qmkfTobr1tthVUqBPMD9Jg_jZ3uec8Z"
   };
   const host = window.location.hostname.toLowerCase();
   const address = candidate.url.replace(/\/$/, "");

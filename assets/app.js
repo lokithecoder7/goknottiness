@@ -109,7 +109,7 @@ function renderCart(){
  $("#cart-items").innerHTML=cart.length?cart.map((l,i)=>{const p=P[l.id];return `<div class="line">${art(p)}<div><b>${esc(p.name)}</b><small>MRP ${inr(p.price)}${l.shade?` · ${esc(shadeName(p,l.shade))}`:""}</small><div class="qty"><button data-dec="${i}" aria-label="Decrease">−</button><span>${l.n}</span><button data-inc="${i}" aria-label="Increase">+</button></div></div><div><b>${inr(p.price*l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join(""):`<div class="empty-bag"><p>Your bag is waiting for its first ball of yarn.</p></div>`;
  const lines=cart.map(l=>`• ${P[l.id].name}${l.shade?` (shade ${shadeName(P[l.id],l.shade)})`:""} × ${l.n} = ${inr(P[l.id].price*l.n)}`);
  const msg=cart.length?`Hi Goknottiness! I'd like to order:\n${lines.join("\n")}\nEstimated total: ${inr(tot)}\nPlease confirm shades, stock and final price.`:"Hi Goknottiness!";
- const co=$("#checkout");co.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;const incomplete=cart.some(l=>P[l.id].colors.length&&!l.shade);co.setAttribute("aria-disabled",String(!cart.length||incomplete));if(incomplete)co.href="#";
+ const co=$("#checkout");co.href="checkout.html";co.target="_self";co.textContent="Review bag & reserve";const incomplete=cart.some(l=>P[l.id].colors.length&&!l.shade);co.setAttribute("aria-disabled",String(!cart.length||incomplete));if(!cart.length||incomplete)co.href="#";
  $("#clear").hidden=!cart.length;
 }
 $("#cart-items").addEventListener("click",e=>{
