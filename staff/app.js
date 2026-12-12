@@ -99,7 +99,7 @@ function renderSearch(){
   const label=esc(p.name+' '+(shadeDisplayName(s)));
   return '<div class="sku-result'+(isOut?' is-unavailable':'')+(inCartQty?' is-in-cart':'')+'" data-catalog-card="'+sku+'" role="group" aria-label="'+label+'">'
    +'<span class="sku-image-frame">'+shadePhotoMarkup(s,p)+'</span>'
-   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong><small>'+sku+'</small>'
+   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong>'+(shade===sku?'':'<small>'+sku+'</small>')
    +'<span class="sku-availability'+(low&&!isOut?' low':'')+(isOut?' unavailable':'')+'">'+esc(status)+'</span></div>'
    +'<div class="sku-side"><strong class="sku-card-price">'+fmt(p.mrp_inr)+'</strong>'
    +'<div class="catalog-stepper" role="group" aria-label="Quantity in bill for '+label+'">'
