@@ -124,7 +124,19 @@ $("#search-open").addEventListener("click",openProductSearch);
 $("#pdp-search-close").addEventListener("click",closeProductSearch);
 searchLayer.addEventListener("click",e=>{if(e.target===searchLayer)closeProductSearch()});
 searchField.addEventListener("input",renderProductSearch);
+function trapModalTab(e,root){
+ if(e.key!=='Tab'||!root)return;
+ const selectable='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+ const items=[...root.querySelectorAll(selectable)].filter(el=>el.getClientRects().length&&el.tabIndex>=0);
+ if(!items.length){e.preventDefault();root.focus();return}
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!root.contains(document.activeElement))){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&(document.activeElement===last||!root.contains(document.activeElement))){e.preventDefault();first.focus()}
+}
 document.addEventListener("keydown",e=>{
+ const active=!$("#pdp-search-overlay").hidden?$("#pdp-search-overlay"):$("#cart-drawer").classList.contains("open")?$("#cart-drawer"):null;
+ if(e.key==='Tab'){trapModalTab(e,active);return}
+
  if(e.key!=="Escape")return;
  if(!searchLayer.hidden)closeProductSearch();
  else if(headerNav.classList.contains("open"))closeHeaderMenu();
