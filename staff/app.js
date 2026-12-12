@@ -3,7 +3,7 @@
 const I=window.GKInventory;const $=s=>document.querySelector(s);
 const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stock=[],products=[],orders=[],lines=[],history=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
+let stock=[],products=[],orders=[],lines=[],history=[],deliveryAddresses=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
 const stockPageSize=50;
 const devWhatsappSimulation=window.GK_ENVIRONMENT==='development';
 let lastTestWhatsAppReceipt='';
@@ -199,8 +199,18 @@ function renderOrders(){
  const relevant=orders.filter(o=>o.channel==='online').slice(0,75);
  $('#online-orders').innerHTML=relevant.map(o=>{
  const items=lines.filter(l=>l.order_id===o.id).map(l=>esc(l.sku)+' × '+l.quantity).join(' · ');
+ const addr=deliveryAddresses.find(a=>a.order_id===o.id);
+ const delivery=addr?
+  '<div class="order-delivery" style="margin-top:10px;padding:10px;background:#f0f6f3;border:1px solid #d6e4dc;border-radius:8px">'
+   +'<strong>Delivery address</strong><br>'
+   +esc(addr.recipient_name)+' · '+esc(addr.phone)+'<br>'
+   +esc(addr.line1)+(addr.line2?', '+esc(addr.line2):'')+'<br>'
+   +(addr.landmark?esc(addr.landmark)+'<br>':'')
+   +esc(addr.city)+', '+esc(addr.state)+' – '+esc(addr.postal_code)+', India'
+   +'</div>'
+  :'<p class="footnote">No delivery address recorded (older or pickup-only order).</p>';
  const active=o.status==='reserved';
- return '<article class="order"><div class="order-top"><div><strong>#'+o.receipt_no+' · '+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+' · '+new Date(o.created_at).toLocaleString('en-IN')+'</small><small>'+items+'</small></div><div><span class="pill '+(!active?'out':'')+'">'+esc(o.status)+'</span><strong>'+fmt(o.total_inr)+'</strong></div></div>'+(active?'<div class="order-actions"><select aria-label="Payment method" data-order-payment="'+o.id+'"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select><button type="button" class="primary" data-confirm="'+o.id+'">Confirm sale</button><button type="button" class="button" data-cancel="'+o.id+'">Cancel reservation</button></div><p class="footnote">Held until '+new Date(o.reserved_until).toLocaleString('en-IN')+'</p>':'')+'</article>';
+ return '<article class="order"><div class="order-top"><div><strong>#'+o.receipt_no+' · '+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+' · '+new Date(o.created_at).toLocaleString('en-IN')+'</small><small>'+items+'</small></div><div><span class="pill '+(!active?'out':'')+'">'+esc(o.status)+'</span><strong>'+fmt(o.total_inr)+'</strong></div></div>'+delivery+(active?'<div class="order-actions"><select aria-label="Payment method" data-order-payment="'+o.id+'"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select><button type="button" class="primary" data-confirm="'+o.id+'">Confirm sale</button><button type="button" class="button" data-cancel="'+o.id+'">Cancel reservation</button></div><p class="footnote">Held until '+new Date(o.reserved_until).toLocaleString('en-IN')+'</p>':'')+'</article>';
  }).join('')||'<p class="empty">No online orders yet.</p>';
 }
 async function refresh(){
@@ -208,14 +218,15 @@ async function refresh(){
  setStatus('Syncing…');
  // Calling stock availability also expires timed-out online reservations.
  await I.available();
- const [p,s,o,l,ev]=await Promise.all([
+ const [p,s,o,l,ev,addresses]=await Promise.all([
   I.table('gk_products','id,name,mrp_inr,active','order=id.asc'),
   I.tableAll('gk_stock','sku,product_id,shade_name,on_hand,reserved,reviewed,source,notes','order=product_id.asc,sku.asc'),
   I.table('gk_orders','id,receipt_no,channel,status,customer_name,customer_phone,total_inr,payment_method,created_at,reserved_until','order=created_at.desc&limit=500'),
   I.table('gk_order_lines','order_id,sku,quantity','order=id.desc&limit=1500'),
-  I.table('gk_stock_events','sku,delta_on_hand,delta_reserved,event_kind,order_id,reason,created_at','order=created_at.desc&limit=300')
+  I.table('gk_stock_events','sku,delta_on_hand,delta_reserved,event_kind,order_id,reason,created_at','order=created_at.desc&limit=300'),
+  I.table('gk_order_delivery_addresses','order_id,recipient_name,phone,line1,line2,landmark,city,state,postal_code','order=created_at.desc&limit=500')
  ]);
- products=p;stock=s;orders=o;lines=l;history=ev;
+ products=p;stock=s;orders=o;lines=l;history=ev;deliveryAddresses=addresses;
  renderMetrics();renderProductFilters();renderSearch();renderBill();renderInventory();renderOrders();renderHistory();
  setStatus('Synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
  }catch(e){setStatus('Sync failed');toast(e.message)}
