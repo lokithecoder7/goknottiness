@@ -1,7 +1,7 @@
 // GoKnottiness staff PIN sign-in. The PIN hash lives exclusively in PostgreSQL.
 // No secret API key or owner password is ever sent to the browser.
 const allowed = new Set(["https://dev.goknottiness.com"]);
-const ownerEmail = "dev-pos@goknottiness.invalid";
+const ownerEmail = "goknottiness+dev-pos@gmail.com"; // Dedicated alias; Auth user stays isolated in the DEV project.
 const noCache = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","vary":"Origin"};
 function response(data: unknown,status: number,origin: string) {
   const headers = new Headers(noCache);
