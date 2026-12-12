@@ -52,7 +52,7 @@ function openCart(){renderCart();$("#cart-scrim").hidden=false;$("#cart-drawer")
 function closeCart(){$("#cart-scrim").hidden=true;$("#cart-drawer").classList.remove("open");$("#cart-drawer").setAttribute("aria-hidden","true");$("#cart-open").focus()}
 function addToCart(){
  if(p.colors.length&&!selected)return;
- if(!p.colors.length){window.open('https://wa.me/918548091019?text='+encodeURIComponent('Hi GoKnottiness! Please confirm available colours for '+p.name+'.'),'_blank','noopener');return}
+ if(!p.colors.length){if(window.GK_ENVIRONMENT==='development'){toast('DEV ONLY — WhatsApp messaging is disabled.');return;}window.open('https://wa.me/918548091019?text='+encodeURIComponent('Hi GoKnottiness! Please confirm available colours for '+p.name+'.'),'_blank','noopener');return}
  const live=window.GKCustomerStock;
  if(!live?.ready){toast('Checking live inventory. Please retry.');return}
  const remaining=Math.max(0,live.maxFor(selected)-live.inBag(selected));
