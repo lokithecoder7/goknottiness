@@ -15,7 +15,7 @@ for(const file of files.filter(f=>f.endsWith('.js'))){try{new vm.Script(text(fil
 const pages=['index.html','product.html','checkout.html','payment-status.html','staff/index.html'];
 for(const page of pages){
  const html=text(page);
- const matches=[...html.matchAll(/<(?:script|img|link)\\b[^>]*\\b(?:src|href)=["']([^"']+)["']/gi)];
+ const matches=[...html.matchAll(/<(?:script|img|link)\b[^>]*\b(?:src|href)=["']([^"']+)["']/gi)];
  let missing=[];
  for(const match of matches){
   const ref=match[1].split('?')[0].split('#')[0];
@@ -26,7 +26,7 @@ for(const page of pages){
  check(!missing.length,'local assets in '+page+(missing.length?' missing: '+missing.join(', '):''));
 }
 const htmlPages=['index.html','product.html','checkout.html','staff/index.html'];
-const versions=htmlPages.map(p=>text(p).match(/catalogue\\.js\\?v=([A-Za-z0-9-]+)/)?.[1]);
+const versions=htmlPages.map(p=>text(p).match(/catalogue\.js\?v=([A-Za-z0-9-]+)/)?.[1]);
 check(versions.every(v=>v&&v===versions[0]),'same catalogue cache version on homepage, PDP, checkout and POS');
 const sandbox={window:{},location:{hostname:'dev.goknottiness.com'},URL,URLSearchParams};
 try{vm.runInNewContext(text('assets/catalogue.js'),sandbox,{filename:'assets/catalogue.js'});}
@@ -51,7 +51,7 @@ if(catalogue){
  check(noCandidates===0,'every SKU has a photo lookup candidate (not an HTTP/photo verification)');
  check(wrongResolver===0,'every SKU uses isolated development image resolver');
  const seed=text('backend/dev/seed.sql');
- const priceRows=[...seed.matchAll(/^\\((\\d+),'([^']+)',(\\d+),true\\),?$/gm)];
+ const priceRows=[...seed.matchAll(/^\((\d+),'([^']+)',(\d+),true\),?$/gm)];
  const prices=new Map(priceRows.map(m=>[Number(m[1]),{name:m[2],price:Number(m[3])}]));
  check(prices.size===17,'all 17 seeded product prices found');
  check(catalogue.P.every(p=>prices.get(p.id)?.name===p.name&&prices.get(p.id)?.price===p.price),'catalogue prices match seed');
