@@ -8,6 +8,9 @@ begin
                    where environment='development'
                      and project_ref='zxzudirblgbrafizmvha')
   then raise exception 'NOT DEV: QA reset refused'; end if;
+  -- The original baseline is synthetic and must not replace manually transcribed stock.
+  if exists(select 1 from public.gk_stock where source<>'synthetic-qa') then
+    raise exception 'DEV reset refused: manually imported stock would be overwritten; use rollback-only tests'; end if;
   if (select count(*) from public.gk_qa_baseline) < 100
   then raise exception 'QA inventory baseline missing: reset refused'; end if;
 end
