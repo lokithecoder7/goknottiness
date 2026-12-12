@@ -218,3 +218,10 @@ html[data-gk-page] input:focus-visible,html[data-gk-page] select:focus-visible {
  html[data-gk-page="checkout"] header .back{font-size:12px}
  html[data-gk-page="home"] #shop .card-img .photo-quick{font-size:11px}
 }
+
+/* Keep shade preview thumbnails inside narrow phone widths. */
+@media screen and (max-width:600px){
+ html[data-gk-page="product"] .gallery-thumbs{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overflow-y:hidden;gap:8px;scroll-snap-type:x proximity;padding-bottom:8px}
+ html[data-gk-page="product"] .gallery-thumbs button{flex:0 0 68px;min-width:0;max-width:68px;scroll-snap-align:start}
+ html[data-gk-page="product"] .gallery-thumbs .gk-photo-missing{font-size:10px}
+}
