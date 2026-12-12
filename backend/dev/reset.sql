@@ -12,7 +12,8 @@ begin
   then raise exception 'QA inventory baseline missing: reset refused'; end if;
 end
 $gk_safe$;
-truncate table public.gk_phonepe_payments,
+truncate table public.gk_qa_whatsapp_receipts,
+ public.gk_phonepe_payments,
  public.gk_whatsapp_deliveries,
  public.gk_stock_events,
  public.gk_order_lines,

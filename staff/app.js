@@ -5,6 +5,8 @@ const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stock=[],products=[],orders=[],lines=[],history=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
 const stockPageSize=50;
+const devWhatsappSimulation=window.GK_ENVIRONMENT==='development';
+let lastTestWhatsAppReceipt='';
 const views=['bill','stock','orders','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
 function setStatus(text){$('#sync-status').textContent=text}
@@ -234,7 +236,7 @@ $('#login-form').addEventListener('submit',async e=>{
  try{await I.signInPin(pin);$('#staff-passcode').value='';await enter();}
  catch(err){$('#staff-passcode').value='';$('#login-error').textContent=err.message}finally{btn.disabled=false}
 });
-$('#logout').addEventListener('click',()=>{I.signOut();stock=[];bill=[];lastReceipt='';lastWhatsAppUrl='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
+$('#logout').addEventListener('click',()=>{I.signOut();stock=[];bill=[];lastReceipt='';lastWhatsAppUrl='';lastTestWhatsAppReceipt='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
 $('#refresh').addEventListener('click',refresh);
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
 $('#sku-search').addEventListener('input',()=>{catalogLimit=36;renderSearch()});
@@ -357,7 +359,7 @@ function whatsappReceipt(data,sale){
   const shade=stock.find(x=>x.sku===item.sku),p=shade?product(shade):{name:'Yarn',mrp_inr:0};
   return p.name+' - '+(shade?.shade_name||item.sku)+'\n'+item.sku+' | '+item.qty+' x '+fmt(p.mrp_inr)+' = '+fmt(item.qty*p.mrp_inr);
  }).join('\n\n');
- return '*GoKnottiness*\nYarn & Craft Studio, Electronic City, Bengaluru\n\n'
+ return (devWhatsappSimulation?'*DEVELOPMENT TEST RECEIPT — NOT SENT*\n\n':'')+'*GoKnottiness*\nYarn & Craft Studio, Electronic City, Bengaluru\n\n'
   +'*Receipt #'+data.receipt_no+'*\n'
   +'Date: '+formatDate+'\n'
   +'Customer: '+sale.name+'\n\n'
@@ -382,16 +384,20 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
  }
  lastReceipt=renderReceipt(data,sale.items,sale.name,sale.phone,sale.method);
  $('#printed-receipt').innerHTML=lastReceipt;$('#reprint-receipt').hidden=false;
- const waNumber=whatsappNumber(sale.phone);
+ // Development must never construct a link that can contact a real customer.
+ lastTestWhatsAppReceipt=devWhatsappSimulation?whatsappReceipt(data,sale):'';
+ const waNumber=devWhatsappSimulation?'':whatsappNumber(sale.phone);
  lastWhatsAppUrl=waNumber?'https://wa.me/'+waNumber+'?text='+encodeURIComponent(whatsappReceipt(data,sale)):'';
- $('#sale-success-whatsapp').disabled=!lastWhatsAppUrl;
- $('#sale-success-whatsapp').textContent=lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable';
- $('#reshare-whatsapp').hidden=!lastWhatsAppUrl;
+ $('#sale-success-whatsapp').disabled=devWhatsappSimulation?!lastTestWhatsAppReceipt:!lastWhatsAppUrl;
+ $('#sale-success-whatsapp').textContent=devWhatsappSimulation?'Copy test receipt':(lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable');
+ $('#reshare-whatsapp').hidden=devWhatsappSimulation||!lastWhatsAppUrl;
  $('#sale-success-title').textContent='Bill #'+data.receipt_no+' saved successfully';
  $('#sale-success-details').textContent=fmt(data.total_inr??sale.total)+' · '+sale.method.toUpperCase()+' payment · Inventory updated';
  $('#sale-success').hidden=false;
  const delivery=$('#sale-success-delivery');
- delivery.textContent=sale.whatsappConsent?'Submitting WhatsApp receipt automatically…':'WhatsApp not sent: customer consent was not recorded.';
+ delivery.textContent=devWhatsappSimulation
+   ?(sale.whatsappConsent?'Validating saved bill for simulated WhatsApp receipt…':'Test simulation skipped: consent not selected. No WhatsApp message sent.')
+   :(sale.whatsappConsent?'Submitting WhatsApp receipt automatically…':'WhatsApp not sent: customer consent was not recorded.');
  bill=[];billId=crypto.randomUUID();$('#customer-name').value='';$('#customer-phone').value='';$('#sku-search').value='';
  $('#whatsapp-receipt-consent').checked=false;
  $('#bill-error').textContent='';
@@ -400,7 +406,12 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
   try{
    const result=await I.sendPosReceipt(data.order_id);
    const outcome=result?.status||'error';
-   if(outcome==='submitted'){
+   if(devWhatsappSimulation&&outcome==='simulated'){
+    delivery.textContent=result?.duplicate
+      ?'Test receipt already simulated for this bill. No WhatsApp message was sent.'
+      :'WhatsApp test simulation passed: saved bill verified and logged. No real message was sent.';
+    delivery.dataset.status='simulated';
+   }else if(outcome==='submitted'){
     delivery.textContent='WhatsApp receipt accepted by Meta. Delivery to the customer is not yet confirmed.';
     delivery.dataset.status='submitted';
     $('#sale-success-whatsapp').textContent='Share manually again';
@@ -415,19 +426,29 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
     delivery.dataset.status='warning';
    }
   }catch(err){
-   delivery.textContent='Automatic WhatsApp could not be confirmed: '+err.message+'. Your bill remains saved; check before resending.';
+   delivery.textContent=devWhatsappSimulation
+     ?'Test receipt simulation could not complete: '+err.message+'. Bill is saved; no WhatsApp message was sent.'
+     :'Automatic WhatsApp could not be confirmed: '+err.message+'. Your bill remains saved; check before resending.';
    delivery.dataset.status='warning';
   }
  }
  try{await refresh()}catch(err){toast('Bill saved, but stock refresh failed: '+err.message)}
- toast('Bill saved successfully. '+(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.'));
+ toast('Bill saved successfully. '+(devWhatsappSimulation?'WhatsApp was not sent (test mode).':(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.')));
 });
 $('#sale-success-print').addEventListener('click',()=>{if(lastReceipt)window.print()});
-$('#sale-success-whatsapp').addEventListener('click',()=>{
+$('#sale-success-whatsapp').addEventListener('click',async()=>{
+ if(devWhatsappSimulation){
+  if(!lastTestWhatsAppReceipt)return;
+  try{
+   await navigator.clipboard.writeText(lastTestWhatsAppReceipt);
+   toast('Test receipt copied. No WhatsApp message was sent.');
+  }catch(_){toast('Could not copy test receipt. The printed receipt is still available.')}
+  return;
+ }
  if(!lastWhatsAppUrl)return;
  window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer');
 });
-$('#reshare-whatsapp').addEventListener('click',()=>{if(lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
+$('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
 function renderReceipt(data,items,name,phone,method){

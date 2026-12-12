@@ -45,3 +45,11 @@
 6. No real WhatsApp sends, no live payment, no dev -> prod URL requests.
 7. PhonePe sandbox only after merchant sandbox credentials provided and enabled.
 8. Mobile responsive checks at 320, 375, 390, 430, 768 and 1024 px.
+
+## WhatsApp receipt simulation (DEV only)
+- Test receipt workflow is now enabled in `gk-send-pos-receipt` on the development Supabase project.
+- The function verifies a signed-in staff session, completed POS bill ownership, explicit consent, valid phone format, and line item totals.
+- If valid, the function writes a single `simulated` audit entry to `gk_qa_whatsapp_receipts` (no customer phone/name stored), then returns `status: simulated`.
+- No real WhatsApp message is sent, no Meta endpoint is contacted, and dev POS has no WhatsApp send links. The staff can **Copy test receipt** for inspection.
+- The dev reset script clears test receipt simulation entries along with test orders.
+- Actual Meta WhatsApp delivery is NOT enabled; that requires provider credentials, approved templates and an explicitly allowed test recipient.
