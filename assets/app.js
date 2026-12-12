@@ -219,7 +219,19 @@ $("#qv-add").addEventListener("click",()=>{const p=P[qv.id];if(!p.colors.length)
 $("#qv-close").addEventListener("click",()=>closeOv("#qv"));
 $("#qv").addEventListener("click",e=>{if(e.target.id==="qv")closeOv("#qv")});
 
+function trapModalTab(e,root){
+ if(e.key!=='Tab'||!root)return;
+ const selectable='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+ const items=[...root.querySelectorAll(selectable)].filter(el=>el.getClientRects().length&&el.tabIndex>=0);
+ if(!items.length){e.preventDefault();root.focus();return}
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!root.contains(document.activeElement))){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&(document.activeElement===last||!root.contains(document.activeElement))){e.preventDefault();first.focus()}
+}
 document.addEventListener("keydown",e=>{
+ const active=!$("#qv").hidden?$("#qv"):!$("#search-ov").hidden?$("#search-ov"):$("#drawer").classList.contains("open")?$("#drawer"):null;
+ if(e.key==='Tab'){trapModalTab(e,active);return}
+
  if(e.key!=="Escape")return;
  if(!$("#qv").hidden)closeOv("#qv");else if(!$("#search-ov").hidden)closeOv("#search-ov");else if($("#drawer").classList.contains("open"))closeCart();else closeMenu();
 });
