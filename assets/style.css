@@ -309,3 +309,11 @@ body.lock{overflow:hidden}
 .guide .head h2 em{color:#ffcf73}
 .studio-copy address{color:#40555a}
 .footer--v2 .footer-feature-copy>span{color:#715019}
+
+/* WCAG quick-view shade contrast, including genuine sold-out colour variants. */
+html[data-gk-page="home"] #qv .qv-photo-note{color:#405951}
+html[data-gk-page="home"] #qv .qv-shade-name{color:#40574e;font-size:12px}
+html[data-gk-page="home"] #qv .qv-shade-item.gk-out-of-stock .gk-stock-amount{
+ color:#823825;background:#f7ebe3;font-weight:800
+}
+html[data-gk-page="home"] #qv .qv-shade-code{color:#354c42}
