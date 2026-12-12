@@ -63,3 +63,26 @@ jobs:
           node-version: '22'
       - name: Confirm public dev pages serve this revision
         run: node scripts/qa-live.cjs
+
+  live-browser-accessibility:
+    name: Read-only real dev site browser accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and WCAG runner
+        run: |
+          npm install --no-save --no-package-lock playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Inspect public development pages without transacting
+        run: node scripts/qa-live-browser.cjs
+      - name: Save live screenshots and WCAG report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-development-accessibility
+          path: qa-results/live/
+          if-no-files-found: warn
