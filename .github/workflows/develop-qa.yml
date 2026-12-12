@@ -51,3 +51,15 @@ jobs:
           name: accessibility-layout-report
           path: qa-results/
           if-no-files-found: warn
+
+  live-deployment-probe:
+    name: Read-only dev Hostinger deployment check
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm public dev pages serve this revision
+        run: node scripts/qa-live.cjs
