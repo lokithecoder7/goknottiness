@@ -232,3 +232,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ply-filter.active{background:var(--teal);border-color:var(--teal);color:#fff7e5}
 .ply-filter:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-width:600px){.ply-filter-section{gap:8px}.ply-filter{padding:8px 10px}}
+
+/* Clarify that manufacturer's numbered categories indicate thickness, not strand count. */
+.ply-filter-label small{display:block;margin-top:3px;color:#8c806c;font-size:9px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}

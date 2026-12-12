@@ -17,8 +17,8 @@ const fullName=s=>product(s).name+' · '+(s.shade_name||s.sku);
 // or an inferred hook size. Missing specifications remain "Not specified".
 const plyByProductName=new Map((window.GKCatalogue?.P||[]).map(p=>{
  const raw=typeof p.weight==='string'?p.weight.trim():'';
- const confirmed=/^(\d+)\s*ply$/i.exec(raw);
- return [p.name.trim().toLowerCase(),confirmed?Number(confirmed[1])+' ply':'Not specified'];
+ const manufacturerClass=/^[1-7]\s+(?:Super Fine|Fine|Light|Medium|Bulky|Super Bulky|Jumbo)$/i.test(raw);
+ return [p.name.trim().toLowerCase(),manufacturerClass?raw:'Not specified'];
 }));
 const plyFor=s=>plyByProductName.get(product(s).name.trim().toLowerCase())||'Not specified';
 function renderMetrics(){
@@ -66,7 +66,7 @@ function renderPlyFilters(){
   return parseInt(a,10)-parseInt(b,10);
  });
  const chip=(value,label,count)=>'<button type="button" class="ply-filter'+(selectedPly===value?' active':'')+'" data-ply-filter="'+esc(value)+'" aria-pressed="'+(selectedPly===value)+'">'+esc(label)+' <span>'+count+'</span></button>';
- $('#ply-filters').innerHTML=chip('all','All plies',eligible.length)+values.map(value=>chip(value,value,counts.get(value))).join('');
+ $('#ply-filters').innerHTML=chip('all','All weights',eligible.length)+values.map(value=>chip(value,value,counts.get(value))).join('');
 }
 function shadePhotoMarkup(s,p){
  const reference=window.GKCatalogue?.P?.[s.product_id];
