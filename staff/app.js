@@ -68,16 +68,19 @@ function renderPlyFilters(){
  for(const s of eligible){
   const ply=plyFor(s);counts.set(ply,(counts.get(ply)||0)+1);
  }
- // If a different product type or stock view lacks the selected ply,
- // reset to All plies rather than returning an unexpected empty catalogue.
- if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
  const values=[...counts.keys()].sort((a,b)=>{
   if(a==='Not specified')return 1;
   if(b==='Not specified')return -1;
   return parseInt(a,10)-parseInt(b,10);
  });
+ // A single yarn with one weight needs only its applicable weight, not an
+ // additional "All weights" button. Keep the complete filter for All yarns
+ // and for any product with multiple applicable weights.
+ const singleWeight=selectedProduct!=='all'&&values.length===1;
+ if(singleWeight)selectedPly=values[0];
+ else if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
  const chip=(value,label,count)=>'<button type="button" class="ply-filter'+(selectedPly===value?' active':'')+'" data-ply-filter="'+esc(value)+'" aria-pressed="'+(selectedPly===value)+'">'+esc(label)+' <span>'+count+'</span></button>';
- $('#ply-filters').innerHTML=chip('all','All weights',eligible.length)+values.map(value=>chip(value,value,counts.get(value))).join('');
+ $('#ply-filters').innerHTML=(singleWeight?'':chip('all','All weights',eligible.length))+values.map(value=>chip(value,value,counts.get(value))).join('');
 }
 function shadePhotoMarkup(s,p){
  const reference=window.GKCatalogue?.P?.[s.product_id];
@@ -276,7 +279,9 @@ $('#catalog-stock-views').addEventListener('click',e=>{
 });
 $('#product-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-product-filter]');if(!b)return;
- selectedProduct=b.dataset.productFilter;catalogLimit=36;renderProductFilters();renderSearch();
+ selectedProduct=b.dataset.productFilter;
+ // Switching yarn types should not preserve an unrelated weight choice.
+ selectedPly='all';catalogLimit=36;renderProductFilters();renderSearch();
 });
 $('#ply-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-ply-filter]');if(!b)return;
