@@ -71,6 +71,21 @@ BEGIN
    OR v_addr.landmark<>v_landmark OR v_addr.city<>v_city
    OR v_addr.state<>v_state OR v_addr.postal_code<>v_postal
   THEN RAISE EXCEPTION 'Order reference already belongs to another request'; END IF;
+  -- Idempotency also binds the original SKU/quantity basket. A reused UUID
+  -- with a changed basket is NOT a valid retry, even for the same customer.
+  IF (
+    SELECT coalesce(jsonb_object_agg(x.sku,x.qty),'{}'::jsonb)
+    FROM (
+      SELECT upper(btrim(e->>'sku')) AS sku, sum((e->>'qty')::integer) AS qty
+      FROM jsonb_array_elements(p_lines) e
+      GROUP BY 1
+    ) x
+  ) IS DISTINCT FROM (
+    SELECT coalesce(jsonb_object_agg(l.sku,l.quantity),'{}'::jsonb)
+    FROM public.gk_order_lines l WHERE l.order_id=v_existing.id
+  ) THEN
+    RAISE EXCEPTION 'Order reference already belongs to a different basket';
+  END IF;
   RETURN jsonb_build_object('order_id',v_existing.id,'total_inr',v_existing.total_inr,
    'reserved_until',v_existing.reserved_until,'status',v_existing.status,
    'already_exists',true);
@@ -91,6 +106,21 @@ BEGIN
    OR v_addr.landmark<>v_landmark OR v_addr.city<>v_city
    OR v_addr.state<>v_state OR v_addr.postal_code<>v_postal
   THEN RAISE EXCEPTION 'Order reference already belongs to another request'; END IF;
+  -- Idempotency also binds the original SKU/quantity basket. A reused UUID
+  -- with a changed basket is NOT a valid retry, even for the same customer.
+  IF (
+    SELECT coalesce(jsonb_object_agg(x.sku,x.qty),'{}'::jsonb)
+    FROM (
+      SELECT upper(btrim(e->>'sku')) AS sku, sum((e->>'qty')::integer) AS qty
+      FROM jsonb_array_elements(p_lines) e
+      GROUP BY 1
+    ) x
+  ) IS DISTINCT FROM (
+    SELECT coalesce(jsonb_object_agg(l.sku,l.quantity),'{}'::jsonb)
+    FROM public.gk_order_lines l WHERE l.order_id=v_existing.id
+  ) THEN
+    RAISE EXCEPTION 'Order reference already belongs to a different basket';
+  END IF;
   RETURN jsonb_build_object('order_id',v_existing.id,'total_inr',v_existing.total_inr,
    'reserved_until',v_existing.reserved_until,'status',v_existing.status,
    'already_exists',true);
