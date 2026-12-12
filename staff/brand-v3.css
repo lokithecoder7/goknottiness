@@ -268,3 +268,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){
   .catalog-search-label #sku-search{transition:none}
 }
+
+/* WCAG AA: clear POS catalog labels on ivory/cream surfaces. */
+.catalog-head p{color:#4d463a}
+.catalog-help,#catalog-section-label,#catalog-selection-hint{color:#564936}
+.stock-view:not(.active){color:#4c4337}
+.sku-details .sku-product{color:#6d501b;font-size:12px}
+.sku-details small:not(.sku-product){color:#50483c;font-size:12px}
+.sku-availability.low{color:#72500d}
+.sku-search-results .sku-photo-fallback small{color:#494134;font-size:10px}
+.product-filter span,.ply-filter span{color:inherit;opacity:1;font-weight:700;font-size:12px}
+.product-filter.active span{color:#5b4010}
+.ply-filter-label small{color:#4b453a;font-size:12px}
+.stock-view,.ply-filter{font-size:13px}
