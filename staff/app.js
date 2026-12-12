@@ -11,7 +11,7 @@ const views=['bill','stock','orders','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
 function setStatus(text){$('#sync-status').textContent=text}
 function show(section){for(const id of ['setup','login','app'])$('#'+id).hidden=id!==section;$('#logout').hidden=section!=='app';}
-function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(const el of document.querySelectorAll('[data-tab]')){const yes=el.dataset.tab===name;el.classList.toggle('active',yes);el.setAttribute('aria-selected',String(yes));}$('#mobile-cart-jump').hidden=name!=='bill'||!bill.length;}
+function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(const el of document.querySelectorAll('[data-tab]')){const yes=el.dataset.tab===name;el.classList.toggle('active',yes);el.setAttribute('aria-selected',String(yes));el.tabIndex=yes?0:-1;}$('#mobile-cart-jump').hidden=name!=='bill'||!bill.length;}
 const available=s=>s.reviewed?Math.max(0,s.on_hand-s.reserved):0;
 const product=s=>products.find(p=>p.id===s.product_id)||{name:'Yarn',mrp_inr:0};
 // Prefer a stored shade name, then the verified manufacturer catalogue, then the SKU.
@@ -282,6 +282,20 @@ $('#product-filters').addEventListener('click',e=>{
  selectedProduct=b.dataset.productFilter;
  // Switching yarn types should not preserve an unrelated weight choice.
  selectedPly='all';catalogLimit=36;renderProductFilters();renderSearch();
+});
+// Standard arrow-key navigation for the accessible staff tablist.
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ const current=e.target.closest('[role="tab"][data-tab]');
+ if(!current)return;
+ const tabs=[...document.querySelectorAll('.tabs [role="tab"][data-tab]')];
+ const index=tabs.indexOf(current);
+ if(index<0)return;
+ const next=e.key==='Home'?tabs[0]:e.key==='End'?tabs[tabs.length-1]:
+   tabs[(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+ e.preventDefault();
+ tab(next.dataset.tab);
+ next.focus();
 });
 $('#ply-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-ply-filter]');if(!b)return;
