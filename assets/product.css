@@ -92,3 +92,12 @@
 .gallery-thumbs span{color:#43564f}
 .gk-photo-missing,.gk-photo-missing strong,.gk-photo-missing span{color:#40544b}
 .shade .code,.shade .name{font-size:12px}
+
+/* WCAG: sold-out shade remains readable; communicate status through badge
+   and imagery, never by lowering opacity of all text in the card. */
+html[data-gk-page="product"] .shade.gk-out-of-stock{opacity:1}
+html[data-gk-page="product"] .shade.gk-out-of-stock .name,
+html[data-gk-page="product"] .shade.gk-out-of-stock .code{color:#354e45;opacity:1}
+html[data-gk-page="product"] .shade.gk-out-of-stock .gk-stock-amount{
+ background:#f7ebe3;color:#823825;font-weight:800
+}
