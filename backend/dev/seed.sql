@@ -2,6 +2,17 @@
 -- Reproduction: products and shade definitions from source catalogue; all quantities synthetic.
 -- Baseline: BLK003=16; all reservations=0; no orders, no customers, no staff users.
 begin;
+-- Never overwrite manual counts imported after the synthetic test seed.
+do $gk_seed_guard$
+begin
+ if to_regclass('public.gk_dev_marker') is null
+    or not exists(select 1 from public.gk_dev_marker where environment='development'
+                  and project_ref='zxzudirblgbrafizmvha') then
+   raise exception 'NOT DEV: seed refused'; end if;
+ if exists(select 1 from public.gk_stock where source<>'synthetic-qa') then
+   raise exception 'DEV seed refused: manually verified stock exists; do not overwrite handwritten inventory';
+ end if;
+end $gk_seed_guard$;
 insert into public.gk_products(id,name,mrp_inr,active) values
 (0,'Desire',110,true),
 (1,'Olivia',103,true),
