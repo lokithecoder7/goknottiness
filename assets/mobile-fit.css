@@ -147,7 +147,7 @@ html[data-gk-page] input:focus-visible,html[data-gk-page] select:focus-visible {
  html[data-gk-page="staff"] #sku-search { font-size:16px;min-height:46px; }
  html[data-gk-page="staff"] .catalog-tools { display:block;margin-bottom:11px; }
  html[data-gk-page="staff"] .stock-views { display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
- html[data-gk-page="staff"] .stock-view { min-width:0;min-height:44px;padding:9px 5px;font-size:11px;white-space:normal; }
+ html[data-gk-page="staff"] .stock-view { min-width:0;min-height:44px;padding:9px 5px;font-size:13px;white-space:normal; }
  html[data-gk-page="staff"] .product-filters { display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;padding-bottom:10px; }
  html[data-gk-page="staff"] .product-filter { flex:0 0 auto;min-height:42px; }
  html[data-gk-page="staff"] .ply-filter-section { display:block;min-width:0; }
@@ -209,4 +209,12 @@ html[data-gk-page] input:focus-visible,html[data-gk-page] select:focus-visible {
  html[data-gk-page] *,html[data-gk-page] *::before,html[data-gk-page] *::after {
   scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;
  }
+}
+/* Mobile typography and keyboard focus: readable controls without hiding overflow. */
+@media screen and (max-width:600px){
+ html[data-gk-page="staff"] .product-filter,html[data-gk-page="staff"] .ply-filter{font-size:13px;min-height:44px}
+ html[data-gk-page="staff"] .catalog-help{font-size:12px}
+ html[data-gk-page="staff"] .sku-search-results .sku-result .sku-availability{font-size:12px}
+ html[data-gk-page="checkout"] header .back{font-size:12px}
+ html[data-gk-page="home"] #shop .card-img .photo-quick{font-size:11px}
 }
