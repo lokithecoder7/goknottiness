@@ -30,3 +30,12 @@ Until phone SMS is configured, the UI should show the provider's OTP error and *
 - Checkout shade photos correspond to actual chosen SKUs, with fallbacks for missing CDN images.
 - No real merchant UPI payment is deemed verified solely by scanning the QR, client screenshot or a button press.
 - Actual Hostinger deployment of latest `develop` commit and live SMS OTP end-to-end sign-in remain unverified.
+
+## Confirmed troubleshooting — 2026-12-12
+The actual development Supabase Auth logs report HTTP 400 from `POST /auth/v1/otp` with `phone_provider_disabled` and `Unsupported phone provider`. This is a hosted Auth provider configuration error, not a frontend OTP verification bug.
+
+The connected Supabase tools can manage SQL and Edge Functions but do **not** expose hosted Auth → Phone provider settings or SMS provider credentials. Never try to change these using database DDL or commit credentials into GitHub.
+
+Dashboard: https://supabase.com/dashboard/project/zxzudirblgbrafizmvha/auth/providers → Phone. To enable real Indian SMS delivery, configure a supported provider such as Twilio or Vonage, with valid account credentials, and applicable India DLT registration. After that, verify an actual OTP request against a test number. For hosted-project fixed test numbers, the Phone provider and SMS provider must still be configured.
+
+The UI now displays the exact provider-disabled explanation, does not show a code input for a failed request, and does not mark the mobile as verified.

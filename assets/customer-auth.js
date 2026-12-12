@@ -17,7 +17,12 @@
    return "+91"+digits;
  }
  function errorMessage(data,status){
-   return String(data?.msg||data?.message||data?.error_description||data?.error||"Request failed ("+status+")").slice(0,250);
+   const code=String(data?.code||data?.error_code||"");
+   const message=String(data?.msg||data?.message||data?.error_description||data?.error||"");
+   if(code==="phone_provider_disabled"||/Unsupported phone provider/i.test(message)){
+     return "SMS OTP is not enabled for this development project. Supabase Phone authentication needs an SMS provider. No code was sent.";
+   }
+   return (message||"Request failed ("+status+")").slice(0,250);
  }
  async function authRequest(path,{method="GET",body,accessToken,extraHeaders}={}){
    if(!configured)throw Error("Development authentication is not available");

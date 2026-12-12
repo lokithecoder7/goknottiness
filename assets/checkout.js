@@ -37,7 +37,9 @@ $('#otp-request-form').addEventListener('submit',async e=>{
   $('#otp-feedback').textContent='Enter the six-digit code received by SMS.';
   $('#otp-code').focus();
  }catch(err){
-  $('#otp-feedback').textContent='Could not send OTP: '+String(err.message||err)+'. SMS provider setup may be required.';
+  pendingOtpPhone='';
+  $('#otp-verify-form').hidden=true;
+  $('#otp-feedback').textContent='Could not send OTP: '+String(err.message||err);
  }finally{otpRequestInFlight=false;btn.disabled=false}
 });
 $('#otp-verify-form').addEventListener('submit',async e=>{
