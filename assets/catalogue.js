@@ -51,7 +51,9 @@ function photoCandidates(p,code){
  if(/^[A-Z]{2,6}[A-Z0-9_-]{2,14}$/.test(safeCode)){
   const shade=p.colors.find(v=>v[0]===safeCode)?.[1]||p.variants.find(v=>v[0]===safeCode)?.[1]||"";
   const query=new URLSearchParams({sku:safeCode,name:p.name,shade});
-  const photoProject=(location.hostname.toLowerCase().startsWith("dev."))?"zxzudirblgbrafizmvha":"bjwdokjhjlyvxvwyqooy";
+  // Default unknown/localhost hosts to the isolated development resolver.
+  const liveHost=["goknottiness.com","www.goknottiness.com"].includes(location.hostname.toLowerCase());
+  const photoProject=liveHost?"bjwdokjhjlyvxvwyqooy":"zxzudirblgbrafizmvha";
   candidates.push("https://"+photoProject+".supabase.co/functions/v1/gk-yarn-photo?"+query.toString());
  }
  /* Only these 12 products have a verified Knitting Happiness source page. */
