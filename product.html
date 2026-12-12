@@ -6,7 +6,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b3747">
 <title>Yarn details | GoKnottiness</title>
-<meta name="description" content="Discover yarn shades, verified product specifications, and MRP. Choose your colour and enquire via WhatsApp.">
+<meta name="description" content="Discover GoKnottiness yarn shades, product specifications and MRP. Choose your colour and reserve online.">
 <link rel="icon" href="assets/gk-icon-192.png" type="image/png">
 <link rel="preconnect" href="https://knittinghappiness.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="assets/shared-header.css?v=20261207-header-v2">
 <link rel="stylesheet" href="assets/mobile-fit.css?v=20261212-mobile-v1"><meta name="robots" content="noindex,nofollow,noarchive"><link rel="stylesheet" href="assets/dev-banner.css?v=20261212"></head>
 <body><div class="gk-dev-banner" role="status">GO KNOTTINESS · DEVELOPMENT TEST SITE · UPI QR ACCEPTS REAL PAYMENTS</div>
-<div class="announce pdp-announcement"><p>✦ Order on WhatsApp · Visit our yarn &amp; craft studio in Electronic City, Bengaluru ✦</p></div>
+<div class="announce pdp-announcement"><p>✦ Choose your yarn shades online · Visit our studio in Electronic City, Bengaluru ✦</p></div>
 <header class="header header--shared" id="header">
   <div class="header-in">
     <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
@@ -65,7 +65,7 @@
        <div class="qty" aria-label="Quantity"><button type="button" id="qty-minus" aria-label="Decrease quantity">−</button><span id="qty-value" aria-live="polite">1</span><button type="button" id="qty-plus" aria-label="Increase quantity">+</button></div>
        <button class="add" type="button" id="add-cart" disabled>Choose a shade first</button>
      </div>
-     <p class="micro">No payment is taken online. Live stock and quantities are verified before reservation. Final details are confirmed by our team.</p>
+     <p class="micro">Live stock is rechecked before reservation. UPI QR payments require manual staff confirmation.</p>
     </div>
     <section class="specs"><h2>Product details</h2><dl id="specs-list"></dl></section>
    </section>
@@ -75,7 +75,7 @@
   <section class="section"><div class="section-header"><div><h2 class="section-title">People also bought</h2><p class="section-sub">Curated project pairings, not customer purchase statistics.</p></div></div><div class="rec-grid" id="paired-products"></div></section>
 </main>
 <footer class="footer"><div><a class="brand-lockup footer-logo" href="index.html#top"><span class="brand-mark"><img src="assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="brand-wordmark" src="assets/goknottiness-wordmark.png" alt="Goknottiness" width="797" height="84"></a><div><h2>Good things begin with a single stitch.</h2><a href="index.html#shop">Explore the yarn collection ↗</a></div></div><p>© <span id="footer-year">2026</span> Goknottiness · Electronic City, Bengaluru</p></footer>
-<div id="cart-scrim" class="cart-scrim" hidden></div><aside class="cart-drawer" id="cart-drawer" aria-hidden="true" aria-label="Shopping bag"><div class="drawer-head"><h2>Your craft bag</h2><button id="cart-close" type="button" aria-label="Close bag">✕</button></div><div class="cart-lines" id="cart-lines"></div><div class="drawer-bottom"><div class="cart-total"><span>Estimated MRP total</span><strong id="cart-total">₹0</strong></div><a id="checkout" class="checkout" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Order on WhatsApp ↗</a><p>Shades and final stock confirmed on WhatsApp.</p></div></aside>
+<div id="cart-scrim" class="cart-scrim" hidden></div><aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="product-drawer-title"><div class="drawer-head"><h2 id="product-drawer-title">Your craft bag</h2><button id="cart-close" type="button" aria-label="Close bag">✕</button></div><div class="cart-lines" id="cart-lines"></div><div class="drawer-bottom"><div class="cart-total"><span>Estimated MRP total</span><strong id="cart-total">₹0</strong></div><a id="checkout" class="checkout" href="#" aria-disabled="true">Review bag &amp; reserve</a><p>Available stock is rechecked before reservation. QR payments are verified manually.</p></div></aside>
 <div class="toast" id="toast" aria-live="polite" role="status"></div>
 <script src="assets/catalogue.js?v=20261212-deep-qa-v6" defer></script>
 <script src="assets/inventory-config.js?v=20261210-db-connected" defer></script>
