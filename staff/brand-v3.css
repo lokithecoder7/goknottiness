@@ -281,3 +281,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .product-filter.active span{color:#5b4010}
 .ply-filter-label small{color:#4b453a;font-size:12px}
 .stock-view,.ply-filter{font-size:13px}
+
+/* WCAG AA: billing captions and section-step contrast. */
+#bill-units{color:#475950;font-size:12px}
+.section-step{color:#60450f;font-size:12px}
+.customer-block h4 small{color:#52483d;font-size:12px}
+.checkout-note{color:#50473d;font-size:12px}
