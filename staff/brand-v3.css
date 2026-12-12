@@ -235,3 +235,36 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Clarify that manufacturer's numbered categories indicate thickness, not strand count. */
 .ply-filter-label small{display:block;margin-top:3px;color:#8c806c;font-size:9px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+
+
+/* QA contrast fix: make the main POS search obvious on cream backgrounds. */
+.catalog-search-label #sku-search{
+  background:#153b48;
+  color:#fffdf6;
+  -webkit-text-fill-color:#fffdf6;
+  border:2px solid #2d5b68;
+  box-shadow:0 3px 12px rgba(11,55,71,.17);
+  font-weight:600;
+  caret-color:#f1b83a;
+  transition:background-color .15s,border-color .15s,box-shadow .15s;
+}
+.catalog-search-label #sku-search::placeholder{
+  color:#dbe9e8;
+  opacity:1;
+  font-weight:500;
+  -webkit-text-fill-color:#dbe9e8;
+}
+.catalog-search-label .catalog-search-icon{color:#f1b83a}
+.catalog-search-label #sku-search:hover{background:#1c4856;border-color:#477481}
+.catalog-search-label #sku-search:focus,
+.catalog-search-label #sku-search:focus-visible{
+  background:#123744;
+  color:#fffdf6;
+  border-color:#f1b83a;
+  box-shadow:0 0 0 4px rgba(241,184,58,.27),0 3px 12px rgba(11,55,71,.17);
+  outline:none;
+}
+.catalog-search-label #sku-search::-webkit-search-cancel-button{filter:invert(1)}
+@media(prefers-reduced-motion:reduce){
+  .catalog-search-label #sku-search{transition:none}
+}
