@@ -55,7 +55,7 @@ function card(p){
  const type=[p.fibre,p.weight,p.colors.length?`${p.colors.length} shades`:""].filter(Boolean).join(" · ")||"Yarn";
  const href=productUrl(p);
  return '<article class="card yarn-card">'
-  +'<div class="card-picture"><a class="card-img" href="'+href+'" aria-label="Full details for '+esc(p.name)+'">'+art(p)+'</a>'
+  +'<div class="card-picture"><a class="card-img" href="'+href+'">'+art(p)+'</a>'
   +'<button type="button" class="photo-quick" data-qv="'+p.id+'" aria-label="Quick view '+esc(p.name)+'">Quick view <span aria-hidden="true">↗</span></button></div>'
   +'<div class="card-body"><div class="card-meta">'+esc(type)+'</div><h3><a href="'+href+'">'+esc(p.name)+'</a></h3>'
   +'<div class="card-blend">'+esc(specs(p)||"Details available on request")+'</div>'
