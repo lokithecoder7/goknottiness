@@ -7,10 +7,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ---------- catalogue ---------- */
 const {P,WEIGHTS,FIBRES,photoCandidates,productUrl}=window.GKCatalogue;
-// These two draft listings have no verified shade catalogue or stock rows.
-// Keep their product definitions for future setup; don't expose empty,
- // unpurchasable storefront cards until shade data is actually configured.
-const storefrontProducts=P.filter(p=>![15,16].includes(p.id)||p.colors.length>0);
+// Only products with a configured shade catalogue are shown in customer
+// listings. Staff and inventory records remain unchanged.
+const storefrontProducts=P.filter(p=>Array.isArray(p.colors)&&p.colors.length>0);
 const shadeName=(p,code)=>{const v=p.colors.find(v=>v[0]===code);return v?v[0]+" · "+v[1]:code||"Shade to confirm"};
 const specs=p=>[p.blend,p.weight,p.grams?p.grams+" g":null,p.metres?p.metres+" m":null,p.hook?p.hook+" mm crochet hook":null].filter(Boolean).join(" · ");
 function art(p,shade){
