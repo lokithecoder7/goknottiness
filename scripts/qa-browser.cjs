@@ -25,8 +25,24 @@ const server=http.createServer((req,res)=>{
 const inventoryMock="(()=>{\nconst P=window.GKCatalogue?.P||[];\nconst products=P.map(p=>({id:p.id,name:p.name,mrp_inr:p.price,active:true}));\nconst stock=P.flatMap(p=>p.colors.map(([sku,name],i)=>({sku,product_id:p.id,shade_name:name,on_hand:1+i%6,reserved:0,reviewed:true,source:'qa-fixture',notes:''})));\nconst available=new Map(stock.map(s=>[s.sku,s.on_hand]));\nwindow.GKInventory=Object.freeze({configured:true,userId:'00000000-0000-4000-8000-000000000001',\navailable:async()=>new Map(available),signInPin:async()=>({access_token:'mock'}),ensureSession:async()=>false,signOut:()=>{},\ntable:async name=>name==='gk_staff'?[{role:'owner'}]:name==='gk_products'?products:[],\ntableAll:async name=>name==='gk_stock'?stock:[],phonePeConfig:async()=>({enabled:false}),\nplaceOnlineGuest:async()=>{throw Error('QA fixture cannot make a real order')},\nrpc:async()=>{throw Error('QA fixture cannot record a sale')},\nsendPosReceipt:async()=>{throw Error('QA fixture cannot send WhatsApp')}});\n})();";
 const targets=[
  ['homepage','/index.html',false],
+ // Exercise all 17 yarn families, including the five without shade inventories.
  ['desire','/product.html?yarn=desire',false],
+ ['olivia','/product.html?yarn=olivia',false],
+ ['cotton-delight','/product.html?yarn=cotton-delight',false],
+ ['cotton-candy','/product.html?yarn=cotton-candy',false],
+ ['picnic','/product.html?yarn=picnic-50-g',false],
  ['blankie','/product.html?yarn=blankie-basic',false],
+ ['blankie-multi','/product.html?yarn=blankie-multi',false],
+ ['plush','/product.html?yarn=plush',false],
+ ['spectrum','/product.html?yarn=spectrum',false],
+ ['crypto','/product.html?yarn=crypto',false],
+ ['summer-bloom','/product.html?yarn=summer-bloom',false],
+ ['super-stitch','/product.html?yarn=super-stitch',false],
+ ['t-shirt-yarn','/product.html?yarn=t-shirt-yarn',false],
+ ['milka','/product.html?yarn=milka',false],
+ ['fluffy','/product.html?yarn=fluffy',false],
+ ['loose-hanks','/product.html?yarn=loose-hanks-yarn',false],
+ ['velvet','/product.html?yarn=velvet-yarn',false],
  ['checkout','/checkout.html',false],
  ['payment-status','/payment-status.html',false],
  ['staff','/staff/index.html',true]
@@ -77,6 +93,10 @@ async function verifyDialogKeyboard(page,selector,scope){
    const context=await browser.newContext({viewport:{width:390,height:844},
     colorScheme:'light',reducedMotion:'reduce'});
    const page=await context.newPage();
+   // The checkout must be tested with an actual basket, not only the empty state.
+   if(name==='checkout')await page.addInitScript(()=>{
+     localStorage.setItem('gk-cart-v3',JSON.stringify([{id:0,shade:'DSR007',n:2}]));
+   });
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>{
@@ -128,6 +148,8 @@ async function verifyDialogKeyboard(page,selector,scope){
      await audit(page,'staff-inventory','keyboard');
      await page.locator('[data-tab="orders"]').click();
      await audit(page,'staff-orders','selected-tab');
+     await page.locator('[data-tab="history"]').click();
+     await audit(page,'staff-history','selected-tab');
     }
     if(name==='homepage'){
      await page.locator('#search-open').click();
@@ -137,6 +159,10 @@ async function verifyDialogKeyboard(page,selector,scope){
      await page.locator('#cart-open').click();
      await audit(page,'home-cart','drawer');
      await verifyDialogKeyboard(page,'#drawer','home-cart');
+     await page.locator('#cart-close').click();
+     await page.locator('[data-qv]').first().click();
+     await audit(page,'home-product-preview','quick-view');
+     await verifyDialogKeyboard(page,'#qv','home-product-preview');
     }
     if(name==='desire'){
      await page.locator('#cart-open').click();
