@@ -58,8 +58,9 @@ function mark(btn,sku){
  const n=available(sku);
  btn.dataset.available=String(n);
  btn.classList.toggle('gk-out-of-stock',loaded&&n===0);
- const old=(btn.getAttribute('aria-label')||sku).replace(/ · (In stock|Out of stock|Checking stock|[0-9]+ available).*$/,'');
- btn.setAttribute('aria-label',old+' · '+(!loaded?'Checking stock':n?n+' available':'Out of stock'));
+ // The visible SKU, colour name and stock badge already give the complete
+ // accessible name. Do not override them with a code-only aria-label.
+ btn.removeAttribute('aria-label');
  let note=btn.querySelector('.gk-stock-amount');
  if(!note){note=document.createElement('span');note.className='gk-stock-amount';btn.append(note)}
  note.textContent=!loaded?'Checking':n?n+' available':'Sold out';
