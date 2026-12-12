@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
    'Cache-Control':'no-store'}).end(data);
  });
 });
-const inventoryMock="(()=>{\nconst P=window.GKCatalogue.P;\nconst products=P.map(p=>({id:p.id,name:p.name,mrp_inr:p.price,active:true}));\nconst stock=P.flatMap(p=>p.colors.map(([sku,name],i)=>({sku,product_id:p.id,shade_name:name,on_hand:1+i%6,reserved:0,reviewed:true,source:'qa-fixture',notes:''})));\nconst available=new Map(stock.map(s=>[s.sku,s.on_hand]));\nwindow.GKInventory=Object.freeze({configured:true,userId:'00000000-0000-4000-8000-000000000001',\navailable:async()=>new Map(available),signInPin:async()=>({access_token:'mock'}),ensureSession:async()=>false,signOut:()=>{},\ntable:async name=>name==='gk_staff'?[{role:'owner'}]:name==='gk_products'?products:[],\ntableAll:async name=>name==='gk_stock'?stock:[],phonePeConfig:async()=>({enabled:false}),\nplaceOnlineGuest:async()=>{throw Error('QA fixture cannot make a real order')},\nrpc:async()=>{throw Error('QA fixture cannot record a sale')},\nsendPosReceipt:async()=>{throw Error('QA fixture cannot send WhatsApp')}});\n})();";
+const inventoryMock="(()=>{\nconst P=window.GKCatalogue?.P||[];\nconst products=P.map(p=>({id:p.id,name:p.name,mrp_inr:p.price,active:true}));\nconst stock=P.flatMap(p=>p.colors.map(([sku,name],i)=>({sku,product_id:p.id,shade_name:name,on_hand:1+i%6,reserved:0,reviewed:true,source:'qa-fixture',notes:''})));\nconst available=new Map(stock.map(s=>[s.sku,s.on_hand]));\nwindow.GKInventory=Object.freeze({configured:true,userId:'00000000-0000-4000-8000-000000000001',\navailable:async()=>new Map(available),signInPin:async()=>({access_token:'mock'}),ensureSession:async()=>false,signOut:()=>{},\ntable:async name=>name==='gk_staff'?[{role:'owner'}]:name==='gk_products'?products:[],\ntableAll:async name=>name==='gk_stock'?stock:[],phonePeConfig:async()=>({enabled:false}),\nplaceOnlineGuest:async()=>{throw Error('QA fixture cannot make a real order')},\nrpc:async()=>{throw Error('QA fixture cannot record a sale')},\nsendPosReceipt:async()=>{throw Error('QA fixture cannot send WhatsApp')}});\n})();";
 const targets=[
  ['homepage','/index.html',false],
  ['desire','/product.html?yarn=desire',false],
@@ -41,12 +41,14 @@ async function audit(page,name,mode){
  }));
  const issues=report.violations.map(v=>({
   id:v.id,impact:v.impact,count:v.nodes.length,
-  samples:v.nodes.slice(0,6).map(x=>x.target)
+  samples:v.nodes.slice(0,120).map(x=>({target:x.target,html:x.html.slice(0,180),
+   details:x.any.slice(0,2).map(q=>({message:q.message,
+    data:q.data?{contrastRatio:q.data.contrastRatio,expectedContrastRatio:q.data.expectedContrastRatio,fgColor:q.data.fgColor,bgColor:q.data.bgColor}:null}))}))
  }));
  const serious=issues.filter(v=>v.impact==='serious'||v.impact==='critical');
  blockers+=serious.length;
  console.log('AXE '+name+' '+mode+' violations='+issues.length+' serious='+serious.length);
- for(const x of issues)console.log('  '+x.impact+' '+x.id+' count='+x.count+' '+JSON.stringify(x.samples.slice(0,1)));
+ for(const x of issues)console.log('  '+x.impact+' '+x.id+' count='+x.count+' '+JSON.stringify(x.samples.slice(0,1).map(v=>v.target)));
  findings.push({page:name,viewport:mode,category:'accessibility',issues});
 }
 (async()=>{
