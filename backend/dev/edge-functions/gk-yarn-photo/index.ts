@@ -65,7 +65,10 @@ function imageFromProduct(product: any, sku: string): string|null {
   const images=Array.isArray(product.images)?product.images:[];
   const media=Array.isArray(product.media)?product.media:[];
   for(const item of [...media,...images]){
-    if(matchCode(item?.alt,sku)||matchCode(item?.filename,sku)||matchCode(item?.src,sku)){
+    // Shopify's product.images array commonly contains URL strings, not objects.
+    // Check those exact-code filenames too; never use a generic product thumbnail.
+    const urlOrFilename=typeof item==="string"?item:item?.filename??item?.src??item?.url;
+    if(matchCode(item?.alt,sku)||matchCode(urlOrFilename,sku)){
       const url=safeImage(item);if(url)return url;
     }
   }
@@ -99,11 +102,16 @@ async function jsonAt(url: string): Promise<any|null> {
 }
 // Shopify storefronts can provide an exact photo through Open Graph even
 // when their public product JSON endpoint is unavailable.
-async function openGraphImage(url:string):Promise<string|null>{
+async function openGraphImage(url:string,sku:string):Promise<string|null>{
  try{
   const res=await fetch(url,{headers:{"Accept":"text/html"},signal:AbortSignal.timeout(6500)});
   if(!res.ok||Number(res.headers.get("content-length")||0)>1250000)return null;
+  // A missing shade may redirect to a collection page with an unrelated OG photo.
+  // Require the product-page path and explicit SKU to agree before accepting it.
+  const wanted=new URL(url),actual=new URL(res.url);
+  if(actual.pathname.replace(/\/$/,"")!==wanted.pathname.replace(/\/$/,""))return null;
   const html=await res.text();
+  if(!matchCode(html,sku))return null;
   for(const tag of html.match(/<meta\b[^>]*>/gi)||[]){
    if(!/property\s*=\s*["']og:image(?::secure_url)?["']/i.test(tag))continue;
    const content=tag.match(/content\s*=\s*(["'])(.*?)\1/i)?.[2];
@@ -126,7 +134,7 @@ async function exactLookup(sku:string, name:string, shade:string): Promise<strin
     const exactPage=sources[0]+"/products/"+handle;
     const p=await jsonAt(exactPage+".js");
     const img=imageFromProduct(p,sku);if(img)return img;
-    const og=await openGraphImage(exactPage);if(og)return og;
+    const og=await openGraphImage(exactPage,sku);if(og)return og;
   }
   // The manufacturer's product has many shade variants and often provides a
   // featured_image per exact SKU. The variant match prevents wrong-colour photos.
@@ -179,7 +187,7 @@ Deno.serve(async(req:Request)=>{
   if(!/^[A-Z]{2,6}[A-Z0-9_-]{2,14}$/.test(sku)||!/^[\p{L}\p{N}\s()&.+-]{2,70}$/u.test(name)||shade.length>80){
     return new Response("Invalid SKU",{status:400,headers:cors});
   }
-  const key=sku+"|"+name.toLowerCase();
+  const key=sku+"|"+name.toLowerCase()+"|"+shade.toLowerCase();
   const entry=memory.get(key);
   let found: string|null=null;
   if(entry&&entry.expires>Date.now())found=entry.url;
