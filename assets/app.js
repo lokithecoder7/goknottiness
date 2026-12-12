@@ -7,6 +7,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ---------- catalogue ---------- */
 const {P,WEIGHTS,FIBRES,photoCandidates,productUrl}=window.GKCatalogue;
+// These two draft listings have no verified shade catalogue or stock rows.
+// Keep their product definitions for future setup; don't expose empty,
+ // unpurchasable storefront cards until shade data is actually configured.
+const storefrontProducts=P.filter(p=>![15,16].includes(p.id)||p.colors.length>0);
 const shadeName=(p,code)=>{const v=p.colors.find(v=>v[0]===code);return v?v[0]+" · "+v[1]:code||"Shade to confirm"};
 const specs=p=>[p.blend,p.weight,p.grams?p.grams+" g":null,p.metres?p.metres+" m":null,p.hook?p.hook+" mm crochet hook":null].filter(Boolean).join(" · ");
 function art(p,shade){
@@ -61,7 +65,7 @@ function card(p){
 }
 function renderShop(){
  const q=state.q.trim().toLowerCase();
- let l=P.filter(p=>(state.fibre==="All"||p.fibre===state.fibre)&&(state.weight==="All"||p.weight===state.weight)&&(!q||(p.name+" "+p.fibre+" "+p.blend+" "+p.weight).toLowerCase().includes(q)));
+ let l=storefrontProducts.filter(p=>(state.fibre==="All"||p.fibre===state.fibre)&&(state.weight==="All"||p.weight===state.weight)&&(!q||(p.name+" "+p.fibre+" "+p.blend+" "+p.weight).toLowerCase().includes(q)));
  if(state.sort==="low")l.sort((a,b)=>a.price-b.price);
  if(state.sort==="high")l.sort((a,b)=>b.price-a.price);
  if(state.sort==="az")l.sort((a,b)=>a.name.localeCompare(b.name));
@@ -139,7 +143,7 @@ $("#search-open").addEventListener("click",()=>{openOv("#search-ov","#search2");
 $("#search-close").addEventListener("click",()=>closeOv("#search-ov"));
 $("#search-ov").addEventListener("click",e=>{if(e.target.id==="search-ov")closeOv("#search-ov")});
 function renderSR(q){
- q=q.trim().toLowerCase();const l=(q?P.filter(p=>(p.name+" "+p.fibre+" "+p.blend).toLowerCase().includes(q)):P.filter(p=>p.best)).slice(0,8);
+ q=q.trim().toLowerCase();const l=(q?storefrontProducts.filter(p=>(p.name+" "+p.fibre+" "+p.blend).toLowerCase().includes(q)):storefrontProducts.filter(p=>p.best)).slice(0,8);
  $("#search-res").innerHTML=(q?"":`<p class="note" style="margin:6px 8px">Explore yarns</p>`)+(l.length?l.map(p=>`<button class="sr-item" data-sr="${p.id}">${art(p)}<div><b>${esc(p.name)}</b><span>${p.fibre} · ${p.weight} · ${inr(p.price)}</span></div></button>`).join(""):`<p class="empty">Nothing found.</p>`);
 }
 $("#search2").addEventListener("input",e=>renderSR(e.target.value));
