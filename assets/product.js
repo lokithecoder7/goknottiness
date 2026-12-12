@@ -31,7 +31,7 @@ function renderThumbs(){
 function renderShades(){
  const live=window.GKCustomerStock;
  const results=p.colors.filter(s=>(s[0]+" "+s[1]).toLowerCase().includes(needle));
- if(live?.ready)results.sort((a,b)=>Number(live.available(b[0])>0)-Number(live.available(a[0])>0));$("#shade-grid").innerHTML=results.slice(0,visible).map(s=>'<button class="shade" type="button" data-shade="'+esc(s[0])+'" aria-pressed="'+(selected===s[0])+'"><span class="sr-only">Select shade </span><span class="shade-art">'+art(p,s[0])+'</span><span class="code">'+esc(s[0])+'</span><span class="name">'+esc(s[1])+'</span></button>').join("")||'<p class="rec-empty">No colours match your search.</p>';
+ if(live?.ready)results.sort((a,b)=>Number(live.available(b[0])>0)-Number(live.available(a[0])>0));$("#shade-grid").innerHTML=results.slice(0,visible).map(s=>'<button class="shade" type="button" data-shade="'+esc(s[0])+'" aria-pressed="'+(selected===s[0])+'"><span class="sr-only">Select shade </span><span class="shade-art" aria-hidden="true">'+art(p,s[0])+'</span><span class="code">'+esc(s[0])+'</span><span class="name">'+esc(s[1])+'</span></button>').join("")||'<p class="rec-empty">No colours match your search.</p>';
  const more=$("#more-shades");more.hidden=results.length<=visible;more.textContent="View more shades ("+Math.min(12,results.length-visible)+" of "+(results.length-visible)+" remaining) ↓";
 }
 function selectShade(code){
