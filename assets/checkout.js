@@ -17,11 +17,15 @@ function readBag(){
 }
 let cart=readBag(),stock=new Map(),loaded=false,requestId=crypto.randomUUID(),requesting=false;
 let paymentEnabled=false;
-const payChoice=()=>paymentEnabled?document.querySelector('[name="payment_choice"]:checked')?.value||'online':'pickup';
+const payChoice=()=>paymentEnabled&&document.querySelector('[name="payment_choice"]:checked')?.value==='online'?'online':'pickup';
 function updatePaymentChoice(){
  const online=payChoice()==='online';
- $('#submit').textContent=online?'Reserve & pay with PhonePe':'Reserve my yarns';
- $('#payment-explanation').textContent=online?'Stock is reserved first, then payment takes place securely through PhonePe. An order is only marked paid after server verification.':'Reserve stock without paying online. Our team will confirm payment or pickup before the hold expires.';
+ $('#submit').textContent=online?'Continue to verified PhonePe checkout':'Reserve for pickup';
+ $('#payment-explanation').textContent=online
+  ?'Payment is processed by PhonePe, including UPI options. Your order is confirmed as paid only after our server verifies the gateway transaction.'
+  :paymentEnabled
+   ?'Reserve for pickup, without an online payment. Payment and collection will be confirmed by staff.'
+   :'Online payment is not activated. This test site will not take real money or automatically confirm payment from the static merchant QR.';
 }
 document.getElementById('payment-choices').addEventListener('change',updatePaymentChoice);
 const left=sku=>loaded?Math.max(0,Number(stock.get(sku)||0)):0;
@@ -126,9 +130,20 @@ if(!I?.configured){$('#setup-notice').hidden=false;render();}
 else{
  refresh();
  I.phonePeConfig().then(config=>{
-  paymentEnabled=!!config?.enabled;
-  $('#payment-choices').hidden=!paymentEnabled;
+  paymentEnabled=!!config?.enabled&&config?.mode==='sandbox';
+  const online=document.querySelector('input[name="payment_choice"][value="online"]');
+  const pickup=document.querySelector('input[name="payment_choice"][value="pickup"]');
+  online.disabled=!paymentEnabled;
+  online.checked=paymentEnabled;
+  pickup.checked=!paymentEnabled;
+  $('#payment-choices').hidden=false;
   updatePaymentChoice();
- }).catch(()=>{paymentEnabled=false;$('#payment-choices').hidden=true;updatePaymentChoice()});
+ }).catch(()=>{
+  paymentEnabled=false;
+  document.querySelector('input[name="payment_choice"][value="online"]').disabled=true;
+  document.querySelector('input[name="payment_choice"][value="pickup"]').checked=true;
+  $('#payment-choices').hidden=false;
+  updatePaymentChoice();
+ });
 }
 })();
