@@ -215,7 +215,7 @@ $("#qv-plus").addEventListener("click",()=>{
  if(qv.n>=max)return;
  qv.n=Math.min(max,qv.n+1);$("#qv-qty").textContent=qv.n;
 });
-$("#qv-add").addEventListener("click",()=>{const p=P[qv.id];if(!p.colors.length){window.open("https://wa.me/"+WA+"?text="+encodeURIComponent("Hi GoKnottiness! Please confirm shade options for "+p.name)," _blank".trim(),"noopener");return}if(!qv.shade){toast("Select a shade first");return}if(add(qv.id,qv.n,qv.shade)){closeOv("#qv");openCart()}});
+$("#qv-add").addEventListener("click",()=>{const p=P[qv.id];if(!p.colors.length){if(window.GK_ENVIRONMENT==="development"){toast("DEV ONLY — WhatsApp messaging is disabled.");return;}window.open("https://wa.me/"+WA+"?text="+encodeURIComponent("Hi GoKnottiness! Please confirm shade options for "+p.name)," _blank".trim(),"noopener");return}if(!qv.shade){toast("Select a shade first");return}if(add(qv.id,qv.n,qv.shade)){closeOv("#qv");openCart()}});
 $("#qv-close").addEventListener("click",()=>closeOv("#qv"));
 $("#qv").addEventListener("click",e=>{if(e.target.id==="qv")closeOv("#qv")});
 
