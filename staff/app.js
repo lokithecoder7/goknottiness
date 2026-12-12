@@ -21,7 +21,7 @@ const catalogueShadeNames=new Map((window.GKCatalogue?.P||[]).flatMap(p=>
 const shadeDisplayName=s=>{
  const supplied=String(s.shade_name||'').trim(),sku=String(s.sku||'').trim();
  if(supplied&&supplied.toUpperCase()!==sku.toUpperCase())return supplied;
- return catalogueShadeNames.get(s.product_id+'|'+sku.toUpperCase())||sku;
+ return catalogueShadeNames.get(s.product_id+'|'+sku.toUpperCase())||'Shade name unverified';
 };
 const fullName=s=>product(s).name+' · '+shadeDisplayName(s);
 // Ply metadata comes from the shared yarn catalogue, not from SKU prefixes
