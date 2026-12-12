@@ -35,6 +35,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Audit local site at seven viewport widths
         run: node scripts/qa-browser.cjs
+      - name: Package QA source for visual inspection
+        if: always()
+        run: |
+          mkdir -p qa-results
+          if [ -f node_modules/axe-core/axe.min.js ]; then cp node_modules/axe-core/axe.min.js qa-results/axe.min.js; fi
+          zip -q -r qa-results/source-snapshot.zip assets staff *.html *.webmanifest robots.txt scripts/qa-browser.cjs
       - name: Upload screenshots and accessibility report
         if: always()
         uses: actions/upload-artifact@v4
