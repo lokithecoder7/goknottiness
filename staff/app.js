@@ -3,7 +3,7 @@
 const I=window.GKInventory;const $=s=>document.querySelector(s);
 const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stock=[],products=[],orders=[],lines=[],history=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
+let stock=[],products=[],orders=[],lines=[],history=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
 const stockPageSize=50;
 const views=['bill','stock','orders','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
@@ -13,6 +13,14 @@ function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(cons
 const available=s=>s.reviewed?Math.max(0,s.on_hand-s.reserved):0;
 const product=s=>products.find(p=>p.id===s.product_id)||{name:'Yarn',mrp_inr:0};
 const fullName=s=>product(s).name+' · '+(s.shade_name||s.sku);
+// Ply metadata comes from the shared yarn catalogue, not from SKU prefixes
+// or an inferred hook size. Missing specifications remain "Not specified".
+const plyByProductName=new Map((window.GKCatalogue?.P||[]).map(p=>{
+ const raw=typeof p.weight==='string'?p.weight.trim():'';
+ const confirmed=/^(\d+)\s*ply$/i.exec(raw);
+ return [p.name.trim().toLowerCase(),confirmed?Number(confirmed[1])+' ply':'Not specified'];
+}));
+const plyFor=s=>plyByProductName.get(product(s).name.trim().toLowerCase())||'Not specified';
 function renderMetrics(){
  $('#metric-units').textContent=stock.reduce((total,s)=>total+available(s),0).toLocaleString('en-IN');
  $('#metric-shades').textContent=stock.filter(s=>available(s)>0).length;
@@ -25,7 +33,7 @@ function matchesStockView(s){
 }
 function matchingShades(){
  const q=$('#sku-search').value.trim().toLowerCase();
- return stock.filter(s=>product(s).active!==false&&matchesStockView(s)&&(selectedProduct==='all'||String(s.product_id)===selectedProduct)&&(fullName(s)+' '+s.sku).toLowerCase().includes(q)).sort((a,b)=>{
+ return stock.filter(s=>product(s).active!==false&&matchesStockView(s)&&(selectedProduct==='all'||String(s.product_id)===selectedProduct)&&(selectedPly==='all'||plyFor(s)===selectedPly)&&(fullName(s)+' '+s.sku).toLowerCase().includes(q)).sort((a,b)=>{
   const aq=a.sku.toLowerCase()===q?0:1,bq=b.sku.toLowerCase()===q?0:1;
   return aq-bq||product(a).name.localeCompare(product(b).name)||String(a.shade_name||'').localeCompare(String(b.shade_name||''),undefined,{numeric:true});
  });
@@ -36,11 +44,29 @@ function renderProductFilters(){
  const count=stock.filter(s=>matchesStockView(s)&&product(s).active!==false).length;
  const chip=(id,name,n)=>'<button type="button" class="product-filter'+(selectedProduct===id?' active':'')+'" data-product-filter="'+esc(id)+'" aria-pressed="'+(selectedProduct===id)+'">'+esc(name)+' <span>'+n+'</span></button>';
  $('#product-filters').innerHTML=chip('all','All yarns',count)+ready.map(p=>chip(String(p.id),p.name,stock.filter(s=>s.product_id===p.id&&matchesStockView(s)).length)).join('');
+ renderPlyFilters();
  for(const btn of document.querySelectorAll('[data-stock-view]')){
   const active=btn.dataset.stockView===stockView;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));
  }
  $('#catalog-section-label').textContent=stockView==='available'?'READY TO SELL':stockView==='low'?'RUNNING LOW':'CURRENTLY UNAVAILABLE';
  $('#catalog-selection-hint').textContent=stockView==='out'?'View only · not sellable':'Tap a shade to add it';
+}
+function renderPlyFilters(){
+ const eligible=stock.filter(s=>product(s).active!==false&&matchesStockView(s)&&(selectedProduct==='all'||String(s.product_id)===selectedProduct));
+ const counts=new Map();
+ for(const s of eligible){
+  const ply=plyFor(s);counts.set(ply,(counts.get(ply)||0)+1);
+ }
+ // If a different product type or stock view lacks the selected ply,
+ // reset to All plies rather than returning an unexpected empty catalogue.
+ if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
+ const values=[...counts.keys()].sort((a,b)=>{
+  if(a==='Not specified')return 1;
+  if(b==='Not specified')return -1;
+  return parseInt(a,10)-parseInt(b,10);
+ });
+ const chip=(value,label,count)=>'<button type="button" class="ply-filter'+(selectedPly===value?' active':'')+'" data-ply-filter="'+esc(value)+'" aria-pressed="'+(selectedPly===value)+'">'+esc(label)+' <span>'+count+'</span></button>';
+ $('#ply-filters').innerHTML=chip('all','All plies',eligible.length)+values.map(value=>chip(value,value,counts.get(value))).join('');
 }
 function shadePhotoMarkup(s,p){
  const reference=window.GKCatalogue?.P?.[s.product_id];
@@ -62,7 +88,7 @@ function renderSearch(){
   const label=esc(p.name+' '+(s.shade_name||s.sku));
   return '<div class="sku-result'+(isOut?' is-unavailable':'')+(inCartQty?' is-in-cart':'')+'" data-catalog-card="'+sku+'" role="group" aria-label="'+label+'">'
    +'<span class="sku-image-frame">'+shadePhotoMarkup(s,p)+'</span>'
-   +'<div class="sku-details"><small class="sku-product">'+name+'</small><strong>'+shade+'</strong><small>'+sku+'</small>'
+   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong><small>'+sku+'</small>'
    +'<span class="sku-availability'+(low&&!isOut?' low':'')+(isOut?' unavailable':'')+'">'+esc(status)+'</span></div>'
    +'<div class="sku-side"><strong class="sku-card-price">'+fmt(p.mrp_inr)+'</strong>'
    +'<div class="catalog-stepper" role="group" aria-label="Quantity in bill for '+label+'">'
@@ -229,6 +255,10 @@ $('#catalog-stock-views').addEventListener('click',e=>{
 $('#product-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-product-filter]');if(!b)return;
  selectedProduct=b.dataset.productFilter;catalogLimit=36;renderProductFilters();renderSearch();
+});
+$('#ply-filters').addEventListener('click',e=>{
+ const b=e.target.closest('[data-ply-filter]');if(!b)return;
+ selectedPly=b.dataset.plyFilter;catalogLimit=36;renderPlyFilters();renderSearch();
 });
 document.addEventListener('keydown',e=>{
  const t=e.target,editing=t instanceof HTMLElement&&(t.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t.tagName));
