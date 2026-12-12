@@ -1,4 +1,7 @@
 name: GoKnottiness development QA
+concurrency:
+  group: goknottiness-dev-qa-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [develop]
