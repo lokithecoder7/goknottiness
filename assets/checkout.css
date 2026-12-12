@@ -73,17 +73,11 @@ header .brand .wordmark{display:block;max-width:100%;object-fit:contain}
  .item>b{font-size:12px}
 }
 
-/* SMS OTP and delivery address – small screens first */
-.otp-auth{padding:17px;border:1px solid #d9e3dd;background:#f5f9f6;border-radius:12px;margin:0 0 20px}
-.otp-auth h3{margin:8px 0;font:400 23px/1.2 Georgia,serif}
-.otp-auth p.note{margin:8px 0 14px}
-.otp-auth input{background:#fff}
-.otp-verified{padding:12px 15px;border:1px solid #b6dbca;border-radius:10px;background:#eefaef;margin:0 0 18px}
-.otp-verified p{margin:6px 0;font-size:13px}
-#otp-change{display:inline;margin-left:10px;background:none;border:0;padding:4px 0;text-decoration:underline;font-size:12px;font-weight:750;color:var(--teal);cursor:pointer}
+
+/* Guest contact and delivery address, responsive on mobile. */
 .address-fields{padding:18px;border:1px solid var(--line);border-radius:10px;margin:6px 0 18px}
 .address-fields legend{padding:0 7px;font-weight:800;font-size:15px;color:var(--teal)}
 .address-fields label{margin-bottom:15px}
 .address-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#phone[readonly]{background:#f0f5f0;color:#32584c}
-@media(max-width:480px){.otp-auth{padding:14px}.address-fields{padding:13px}.address-row{grid-template-columns:1fr;gap:0}}
+#phone{background:#fff}
+@media(max-width:480px){.address-fields{padding:13px}.address-row{grid-template-columns:1fr;gap:0}}

@@ -101,6 +101,14 @@
     if(!response.ok)throw Error(messageFromError(data,response.status));
     return data;
   }
+  // Guest checkout is validated and saved atomically in the DEV database.
+  async function placeOnlineGuest(name,phone,address,lines,requestId){
+    if(!/^[6-9]\d{9}$/.test(String(phone||'')))throw Error('Enter a valid 10-digit mobile number');
+    return request('/rest/v1/rpc/gk_place_online_order_guest',{
+      method:'POST',
+      body:{p_name:name,p_phone:phone,p_address:address,p_lines:lines,p_request_id:requestId}
+    });
+  }
   async function phonePeConfig(){
     if(!configured)return {enabled:false};
     return request('/functions/v1/gk-phonepe-payments?action=config');
@@ -111,5 +119,5 @@
   async function phonePeStatus(orderId,phone){
     return request('/functions/v1/gk-phonepe-payments',{method:'POST',body:{action:'status',order_id:orderId,phone}});
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,phonePeConfig,phonePeCreate,phonePeStatus,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
+  window.GKInventory=Object.freeze({configured,available,placeOnline,placeOnlineGuest,phonePeConfig,phonePeCreate,phonePeStatus,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
 })();

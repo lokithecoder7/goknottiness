@@ -1,64 +1,6 @@
 /* GoKnottiness checkout: live inventory limits before any reservation RPC. */
 (()=>{'use strict';
 const I=window.GKInventory,P=window.GKCatalogue?.P||[],photoCandidates=window.GKCatalogue?.photoCandidates,$=s=>document.querySelector(s);
-const Auth=window.GKCustomerAuth;
-let verifiedPhone='',pendingOtpPhone='',lastOtpRequestAt=0,otpRequestInFlight=false,otpVerifyInFlight=false;
-function verifiedUi(phone){
- verifiedPhone=phone;
- $('#phone').value=phone;
- $('#verified-phone').textContent=phone;
- $('#otp-panel').hidden=true;$('#verified-identity').hidden=false;
- $('#order-form').hidden=false;
- render();
-}
-function signInUi(){
- verifiedPhone='';pendingOtpPhone='';
- $('#phone').value='';
- $('#verified-identity').hidden=true;$('#order-form').hidden=true;
- $('#otp-panel').hidden=false;$('#otp-verify-form').hidden=true;
- $('#otp-feedback').textContent='';
- render();
-}
-$('#otp-request-form').addEventListener('submit',async e=>{
- e.preventDefault();
- if(otpRequestInFlight||!Auth?.configured)return;
- const mobile=$('#otp-mobile').value.trim();
- if(Date.now()-lastOtpRequestAt<60000){
-  $('#otp-feedback').textContent='An OTP was recently requested. Please check your SMS before trying again.';
-  return;
- }
- const btn=$('#otp-send');otpRequestInFlight=true;btn.disabled=true;
- $('#otp-feedback').textContent='Requesting an SMS verification code…';
- try{
-  pendingOtpPhone=await Auth.requestOtp(mobile);
-  lastOtpRequestAt=Date.now();
-  $('#otp-sent-to').textContent='SMS verification code sent to '+pendingOtpPhone;
-  $('#otp-verify-form').hidden=false;
-  $('#otp-feedback').textContent='Enter the six-digit code received by SMS.';
-  $('#otp-code').focus();
- }catch(err){
-  pendingOtpPhone='';
-  $('#otp-verify-form').hidden=true;
-  $('#otp-feedback').textContent='Could not send OTP: '+String(err.message||err);
- }finally{otpRequestInFlight=false;btn.disabled=false}
-});
-$('#otp-verify-form').addEventListener('submit',async e=>{
- e.preventDefault();
- if(otpVerifyInFlight||!pendingOtpPhone)return;
- const btn=$('#otp-verify');otpVerifyInFlight=true;btn.disabled=true;
- $('#otp-feedback').textContent='Verifying code…';
- try{
-  const result=await Auth.verifyOtp(pendingOtpPhone,$('#otp-code').value.trim());
-  $('#otp-code').value='';
-  verifiedUi(result.phone);
- }catch(err){$('#otp-feedback').textContent='OTP verification failed: '+String(err.message||err)}
- finally{otpVerifyInFlight=false;btn.disabled=false}
-});
-$('#otp-change').addEventListener('click',async()=>{
- await Auth.signOut();
- signInUi();
-});
-
 const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAX_PER_SHADE=5,MAX_SHADES=8;
@@ -146,10 +88,9 @@ function render(){
  const total=cart.reduce((sum,l)=>sum+P[l.id].price*l.n,0);
  $('#total').textContent=fmt(total);
  const result=validate();
- $('#submit').disabled=requesting||!result.ok||!verifiedPhone;
+ $('#submit').disabled=requesting||!result.ok;
  if(!requesting&&!$('#success').hidden)return;
- $('#status').textContent=!verifiedPhone?'Verify your mobile by SMS OTP to continue.':
-   (result.ok?'All selected shades are available. Stock is rechecked when you reserve.':result.message);
+ $('#status').textContent=result.ok?'All selected shades are available. Stock is rechecked when you reserve.':result.message;
 }
 async function refresh(){
  try{const map=await I.available();if(!(map instanceof Map))throw Error('Invalid inventory response');stock=map;loaded=true;}
@@ -174,8 +115,11 @@ $('#items').addEventListener('click',e=>{
 });
 $('#order-form').addEventListener('submit',async e=>{
  e.preventDefault();if(requesting||!I?.configured)return;
- const name=$('#name').value.trim(),phone=verifiedPhone;
- if(!Auth?.configured||!verifiedPhone){$('#status').textContent='Verify your mobile number first.';return}
+ const name=$('#name').value.trim(),phone=$('#phone').value.trim();
+ if(!/^[6-9]\d{9}$/.test(phone)){
+  $('#status').textContent='Enter a valid 10-digit Indian mobile number.';
+  return;
+ }
  const address={
   line1:$('#address-line1').value.trim(),
   line2:$('#address-line2').value.trim(),
@@ -199,7 +143,7 @@ $('#order-form').addEventListener('submit',async e=>{
   const check=validate();
   if(!check.ok){$('#status').textContent=check.message;return;}
   const items=cart.map(l=>({sku:l.shade,qty:l.n}));
-  const data=await Auth.placeOrder(name,address,items,requestId);
+  const data=await I.placeOnlineGuest(name,phone,address,items,requestId);
   // A reservation is not a confirmed payment. Gateway payments are server-verified;
   // direct static QR transfers must be reconciled by staff.
   if(chosenPayment==='online'){
@@ -233,7 +177,7 @@ $('#order-form').addEventListener('submit',async e=>{
    $('#upi-app-link').href='upi://pay?'+paymentParams.toString();
   }
   const details=cart.map(l=>P[l.id].name+' · '+l.shade+' × '+l.n).join('\n');
-  $('#whatsapp').href='https://wa.me/918548091019?text='+encodeURIComponent('Hi GoKnottiness! I placed an order reservation.\nOrder reference: '+data.order_id+'\n'+details+'\nName: '+name+'\nVerified phone: '+phone+'\nPlease confirm my pickup/payment details.');
+  $('#whatsapp').href='https://wa.me/918548091019?text='+encodeURIComponent('Hi GoKnottiness! I placed an order reservation.\nOrder reference: '+data.order_id+'\n'+details+'\nName: '+name+'\nMobile: '+phone+'\nPlease confirm my pickup/payment details.');
   try{localStorage.removeItem('gk-cart-v3')}catch(_){}
  }catch(err){
   const message=String(err?.message||'Could not reserve stock');
@@ -242,13 +186,6 @@ $('#order-form').addEventListener('submit',async e=>{
  }finally{requesting=false;if($('#success').hidden){const preserved=$('#status').textContent;render();if(preserved.startsWith('Reservation not confirmed:'))$('#status').textContent=preserved;}}
 });
 window.addEventListener('focus',()=>{if(!document.hidden&&!requesting)refresh()});
-if(!Auth?.configured){
- $('#otp-feedback').textContent='Phone OTP sign-in is not connected to the development authentication service.';
- $('#otp-send').disabled=true;
-}else Auth.ensureSession().then(session=>{
- if(session?.phone)verifiedUi(session.phone);
- else signInUi();
-}).catch(()=>signInUi());
 if(!I?.configured){$('#setup-notice').hidden=false;render();}
 else{
  refresh();
