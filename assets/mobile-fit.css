@@ -220,6 +220,14 @@ html[data-gk-page] input:focus-visible,html[data-gk-page] select:focus-visible {
 }
 
 /* Keep shade preview thumbnails inside narrow phone widths. */
+/* The gallery is a grid child: clip the gallery box, while allowing its nested
+   thumbnail rail to scroll independently on touch devices. */
+@media screen and (max-width:600px){
+ html[data-gk-page="product"] .product,
+ html[data-gk-page="product"] .gallery{min-width:0;max-width:100%;}
+ html[data-gk-page="product"] .gallery{overflow-x:clip;contain:inline-size;}
+}
+
 @media screen and (max-width:600px){
  html[data-gk-page="product"] .gallery-thumbs{display:flex;flex-wrap:nowrap;width:calc(100vw - 32px);max-width:100%;min-width:0;contain:inline-size;overflow-x:auto;overflow-y:hidden;gap:8px;scroll-snap-type:x proximity;padding-bottom:8px}
  html[data-gk-page="product"] .gallery-thumbs button{flex:0 0 68px;min-width:0;max-width:68px;scroll-snap-align:start}
