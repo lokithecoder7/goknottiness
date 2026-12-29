@@ -1,6 +1,6 @@
 # Temporary production-only GoKnottiness maintenance mode.
 # Delete this file to restore the storefront.
-# All storefront, checkout, staff and deep-link URLs return HTTP 503.
+# Keep the original site, products, checkout, and staff files unchanged.
 ErrorDocument 503 /maintenance.html
 
 <IfModule mod_headers.c>
@@ -15,5 +15,6 @@ ErrorDocument 503 /maintenance.html
   RewriteCond %{REQUEST_URI} !^/assets/goknottiness-mark\.webp$ [NC]
   RewriteCond %{REQUEST_URI} !^/assets/goknottiness-wordmark\.png$ [NC]
   RewriteCond %{REQUEST_URI} !^/assets/gk-icon-192\.png$ [NC]
+  RewriteCond %{REQUEST_URI} !^/assets/aruvi\.webp$ [NC]
   RewriteRule ^ - [R=503,L]
 </IfModule>
