@@ -33,11 +33,11 @@
 @media(max-width:520px){.receipt-dialog{padding:14px}.receipt-preview{padding:13px 9px}.receipt-dialog-actions .button,.receipt-dialog-actions .primary{flex:1 1 100%}}
 @media print{.receipt-dialog{display:none!important}}
 
-/* Explicit test recipient controls for manual WhatsApp sharing. */
+/* Customer WhatsApp sharing controls. */
 .receipt-whatsapp-share{padding:13px 15px;margin-top:16px;background:#f3f8f7;border:1px solid #cbdcd9;border-radius:9px}
 .receipt-whatsapp-share>label:first-child{display:block;color:#0b3747;font-weight:800;font-size:13px}
 .receipt-whatsapp-share input[type="tel"]{width:100%;font-size:15px;margin-top:7px;background:#fff}
-.receipt-whatsapp-share .receipt-whatsapp-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-weight:600;font-size:12px;line-height:1.5;color:#243f47;cursor:pointer}
-.receipt-whatsapp-confirm input[type="checkbox"]{appearance:auto!important;flex:none;width:18px;height:18px;margin:1px 0 0!important;accent-color:#0b3747}
+
+
 .receipt-whatsapp-share>p{margin:10px 0 0;color:#475f61;font-size:11px;line-height:1.55}
 .receipt-dialog-actions button#receipt-whatsapp{background:#16653c;color:#fff;border-color:#16653c}
