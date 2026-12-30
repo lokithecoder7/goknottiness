@@ -405,20 +405,7 @@ function whatsappNumber(input){
  return '';
 }
 function whatsappReceipt(data,sale){
- const formatDate=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
- const productsText=sale.items.map(item=>{
-  const shade=stock.find(x=>x.sku===item.sku),p=shade?product(shade):{name:'Yarn',mrp_inr:0};
-  return p.name+' - '+(shade?shadeDisplayName(shade):item.sku)+'\n'+item.sku+' | '+item.qty+' x '+fmt(p.mrp_inr)+' = '+fmt(item.qty*p.mrp_inr);
- }).join('\n\n');
- return (devWhatsappSimulation?'*DEVELOPMENT TEST RECEIPT — NOT SENT*\n\n':'')+'*GoKnottiness*\nGK Yarn Studio\nElectronic City Phase 1, Bengaluru\n\n'
-  +'*Receipt #'+data.receipt_no+'*\n'
-  +'Date: '+formatDate+'\n'
-  +'Customer: '+sale.name+'\n\n'
-  +'*Purchased items*\n'+productsText+'\n\n'
-  +'*Total: '+fmt(data.total_inr??sale.total)+'*\n'
-  +'Payment: '+sale.method.toUpperCase()+'\n\n'
-  +'Thank you for shopping with us!\n'
-  +'Instagram: https://www.instagram.com/goknottiness/\nWhatsApp: +91 85480 91019';
+ return window.GKReceipts.receiptText(posReceiptData(data,sale.items,sale.name,sale.phone,sale.method));
 }
 $('#sale-review-confirm').addEventListener('click',async()=>{
  if(!pendingReview||busy||(pendingReview.whatsappConsent&&!whatsappNumber(pendingReview.phone)))return;
@@ -437,6 +424,7 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
   toast('Sale status uncertain. Refresh/check bills before retrying.');
   busy=false;renderBill();return;
  }
+ data.receiptDisplayDate=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
  lastReceipt=renderReceipt(data,sale.items,sale.name,sale.phone,sale.method);
  $('#printed-receipt').innerHTML=lastReceipt;$('#reprint-receipt').hidden=false;
  // Real sharing is authorized by the staff checkbox.
@@ -484,9 +472,8 @@ $('#sale-success-whatsapp').addEventListener('click',async()=>{
 $('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
-function renderReceipt(data,items,name,phone,method){
- return window.GKReceipts.receiptMarkup({number:data.receipt_no,date:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()});
-}
+function posReceiptData(data,items,name,phone,method){return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()};}
+function renderReceipt(data,items,name,phone,method){return window.GKReceipts.receiptMarkup(posReceiptData(data,items,name,phone,method));}
 $('#stock-table').addEventListener('click',e=>{
  const b=e.target.closest('[data-adjust]');if(!b||role==='cashier')return;
  const s=stock.find(x=>x.sku===b.dataset.adjust);if(!s)return;

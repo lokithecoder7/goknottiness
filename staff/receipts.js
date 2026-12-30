@@ -102,18 +102,16 @@
       +'</tbody></table><section class="receipt-totals">'+meta('Total quantity',items.reduce((s,l)=>s+Number(l.qty),0))+'<div class="receipt-grand"><strong>Grand total</strong><strong>'+m(total)+'</strong></div>'+meta('Payment method',payment)
       +(warning?'<p>Review needed: saved line total differs from receipt total.</p>':'')+'</section><footer class="receipt-footer"><strong>Thank you for shopping with us!</strong><p>Happy crafting!</p><p>Instagram: @goknottiness</p><p>WhatsApp: +91 85480 91019</p></footer></article>';
   }
-  function htmlFor(order,items){
-    return receiptMarkup({number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:products.get(l.product_id)||'Product',detail:[l.shade_name,l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005});
+  function receiptData(order,items){
+    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:products.get(l.product_id)||'Product',detail:[l.shade_name,l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
   }
-  function textFor(order,items){
-    const itemsText=items.map(l=>itemName(l)+'\n'+l.sku+' | '+l.quantity+' × '+money(l.unit_mrp_inr)+' = '+money(l.quantity*l.unit_mrp_inr)).join('\n\n');
-    return '*GoKnottiness*\nGK Yarn Studio\nElectronic City Phase 1, Bengaluru\n\n'
-      +'*Receipt #'+order.receipt_no+'*\nDate: '+localDate(order.completed_at||order.created_at)
-      +'\nType: '+displayChannel(order)+'\nCustomer: '+order.customer_name
-      +'\n\n*Purchased items*\n'+itemsText+'\n\n*Total: '+money(order.total_inr)+'*'
-      +'\nPayment: '+String(order.payment_method||'—').toUpperCase()
-      +'\n\nThank you for shopping with us!\n\nInstagram: https://www.instagram.com/goknottiness/\nWhatsApp: +91 85480 91019';
+  function receiptText({number,date,channel,name,phone,items,total,payment,warning=false}){
+    const m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const rule='──────────────────';
+    return ['*GoKnottiness*','GK Yarn Studio','Electronic City Phase 1, Bengaluru','','*SALES RECEIPT*',rule,'Receipt no.: #'+number,'Date: '+date,'Channel: '+channel,'Customer: '+name,'Mobile: '+phone,rule,'*Purchased items*','',items.map(l=>[l.name,l.detail,l.qty+' × '+m(l.rate)+' = '+m(l.qty*l.rate)].join('\n')).join('\n\n'),rule,'Total quantity: '+items.reduce((s,l)=>s+Number(l.qty),0),'*Grand total: '+m(total)+'*','Payment method: '+payment,...(warning?['Review needed: saved line total differs from receipt total.']:[]),rule,'Thank you for shopping with us!','Happy crafting!','Instagram: @goknottiness','WhatsApp: +91 85480 91019'].join('\n');
   }
+  function htmlFor(order,items){return receiptMarkup(receiptData(order,items));}
+  function textFor(order,items){return receiptText(receiptData(order,items));}
   async function load(id,action){
     const order=receipts.find(o=>o.id===id&&o.status==='completed');
     if(!order){summary.textContent='Receipt not found';return;}
@@ -182,5 +180,5 @@
       status.textContent='Receipt text copied.';
     }catch(err){status.textContent='Copy failed: '+err.message;}
   });
-  window.GKReceipts=Object.freeze({open,invalidate,clear,receiptMarkup});
+  window.GKReceipts=Object.freeze({open,invalidate,clear,receiptMarkup,receiptText});
 })();
