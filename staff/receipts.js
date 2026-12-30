@@ -39,8 +39,8 @@
         +'<td><strong>'+money(o.total_inr)+'</strong></td>'
         +'<td class="receipts-row-actions">'
         +'<button type="button" class="button" data-receipt-view="'+id+'">View</button>'
-        +'<button type="button" class="button" data-receipt-print="'+id+'">Print</button>'
-        +'<button type="button" class="button" data-receipt-copy="'+id+'">Copy</button></td></tr>';
+        +'<button type="button" class="button" data-receipt-print="'+id+'">Print receipt</button>'
+        +'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send to WhatsApp</button></td></tr>';
     }).join('')||'<tr><td colspan="6" class="receipts-empty">No completed receipts match your search.</td></tr>';
     const from=filtered.length?page*pageSize+1:0;
     summary.textContent='Showing '+from+'–'+(from+subset.length)+' of '+filtered.length+' completed receipts';
@@ -125,27 +125,24 @@
         $('#printed-receipt').innerHTML=markup;
         window.print();return;
       }
-      if(action==='copy'){
-        await navigator.clipboard.writeText(textFor(order,items));
-        summary.textContent='Test receipt #'+order.receipt_no+' copied. No message was sent.';
-        return;
-      }
       selected=order;selectedLines=items;status.textContent='';
+      $('#receipt-whatsapp-phone').value='';$('#receipt-whatsapp-confirm').checked=false;
       preview.innerHTML=markup;
       $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
       const simulate=$('#receipt-simulate');
       simulate.hidden=order.channel!=='pos';
       simulate.disabled=false;
       dialog.showModal();
+      if(action==='whatsapp') $('#receipt-whatsapp-phone').focus();
     }catch(err){
       summary.textContent='Receipt #'+order.receipt_no+': '+err.message;
     }
   }
   $('#receipts-table').addEventListener('click',e=>{
-    const button=e.target.closest('button[data-receipt-view],button[data-receipt-print],button[data-receipt-copy]');
+    const button=e.target.closest('button[data-receipt-view],button[data-receipt-print],button[data-receipt-whatsapp]');
     if(!button)return;
-    const action=button.hasAttribute('data-receipt-print')?'print':button.hasAttribute('data-receipt-copy')?'copy':'view';
-    const id=button.dataset.receiptPrint||button.dataset.receiptCopy||button.dataset.receiptView;
+    const action=button.hasAttribute('data-receipt-print')?'print':button.hasAttribute('data-receipt-whatsapp')?'whatsapp':'view';
+    const id=button.dataset.receiptPrint||button.dataset.receiptWhatsapp||button.dataset.receiptView;
     void load(id,action);
   });
   search.addEventListener('input',()=>{page=0;render();});
@@ -159,6 +156,27 @@
     if(!selected)return;
     $('#printed-receipt').innerHTML=htmlFor(selected,selectedLines);
     window.print();
+  });
+  // Manual WhatsApp sharing deliberately opens a composer to a staff-entered TEST number.
+  // The browser does not send a WhatsApp message or change database state.
+  function testWhatsappNumber(raw){
+    const digits=String(raw||'').replace(/\D/g,'');
+    if(/^[6-9]\d{9}$/.test(digits))return '91'+digits;
+    if(/^91[6-9]\d{9}$/.test(digits))return digits;
+    if(/^0[6-9]\d{9}$/.test(digits))return '91'+digits.slice(1);
+    return '';
+  }
+  $('#receipt-whatsapp').addEventListener('click',()=>{
+    if(!selected)return;
+    const target=testWhatsappNumber($('#receipt-whatsapp-phone').value);
+    if(!target){status.textContent='Enter a valid 10-digit Indian test WhatsApp number.';$('#receipt-whatsapp-phone').focus();return;}
+    if(!$('#receipt-whatsapp-confirm').checked){status.textContent='Confirm that this is a test recipient before opening WhatsApp.';return;}
+    const message=textFor(selected,selectedLines).replace('*DEV TEST RECEIPT — NOT SENT*','*GOKNOTTINESS DEVELOPMENT TEST RECEIPT — NOT A REAL PURCHASE*');
+    const link='https://wa.me/'+target+'?text='+encodeURIComponent(message);
+    const win=window.open(link,'_blank','noopener,noreferrer');
+    status.textContent=win===null
+      ?'WhatsApp window may have been blocked by your browser. Allow pop-ups for this page.'
+      :'WhatsApp composer opened. The message is only sent if you press Send in WhatsApp.';
   });
   $('#receipt-copy').addEventListener('click',async()=>{
     if(!selected)return;
