@@ -410,7 +410,7 @@ function whatsappReceipt(data,sale){
   const shade=stock.find(x=>x.sku===item.sku),p=shade?product(shade):{name:'Yarn',mrp_inr:0};
   return p.name+' - '+(shade?shadeDisplayName(shade):item.sku)+'\n'+item.sku+' | '+item.qty+' x '+fmt(p.mrp_inr)+' = '+fmt(item.qty*p.mrp_inr);
  }).join('\n\n');
- return (devWhatsappSimulation?'*DEVELOPMENT TEST RECEIPT — NOT SENT*\n\n':'')+'*GoKnottiness*\nYarn & Craft Studio, Electronic City, Bengaluru\n\n'
+ return (devWhatsappSimulation?'*DEVELOPMENT TEST RECEIPT — NOT SENT*\n\n':'')+'*GoKnottiness Yarn Studio*\nElectronic City Phase 1, Bengaluru\n\n'
   +'*Receipt #'+data.receipt_no+'*\n'
   +'Date: '+formatDate+'\n'
   +'Customer: '+sale.name+'\n\n'
@@ -418,7 +418,7 @@ function whatsappReceipt(data,sale){
   +'*Total: '+fmt(data.total_inr??sale.total)+'*\n'
   +'Payment: '+sale.method.toUpperCase()+'\n\n'
   +'Thank you for shopping with us!\n'
-  +'https://goknottiness.com';
+  +'Instagram: https://www.instagram.com/goknottiness/\nWhatsApp: +91 85480 91019';
 }
 $('#sale-review-confirm').addEventListener('click',async()=>{
  if(!pendingReview||busy||(pendingReview.whatsappConsent&&!whatsappNumber(pendingReview.phone)))return;

@@ -107,12 +107,12 @@
   }
   function textFor(order,items){
     const itemsText=items.map(l=>itemName(l)+'\n'+l.sku+' | '+l.quantity+' × '+money(l.unit_mrp_inr)+' = '+money(l.quantity*l.unit_mrp_inr)).join('\n\n');
-    return '*GoKnottiness*\n*DEVELOPMENT TEST RECEIPT*\nElectronic City, Bengaluru\n\n'
+    return '*GoKnottiness Yarn Studio*\nElectronic City Phase 1, Bengaluru\n\n'
       +'*Receipt #'+order.receipt_no+'*\nDate: '+localDate(order.completed_at||order.created_at)
       +'\nType: '+displayChannel(order)+'\nCustomer: '+order.customer_name
       +'\n\n*Purchased items*\n'+itemsText+'\n\n*Total: '+money(order.total_inr)+'*'
       +'\nPayment: '+String(order.payment_method||'—').toUpperCase()
-      +'\n\nThank you for shopping with us!\nhttps://goknottiness.com';
+      +'\n\nThank you for shopping with us!\n\nInstagram: https://www.instagram.com/goknottiness/\nWhatsApp: +91 85480 91019';
   }
   async function load(id,action){
     const order=receipts.find(o=>o.id===id&&o.status==='completed');
