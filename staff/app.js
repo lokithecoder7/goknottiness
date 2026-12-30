@@ -369,7 +369,6 @@ $('#complete-sale').addEventListener('click',()=>{
  if(name.length<2){$('#bill-error').textContent='Enter a customer name (at least 2 characters).';$('#customer-name').focus();return;}
  if(!/^[0-9+ ()-]{8,18}$/.test(phone)){$('#bill-error').textContent='Enter a valid customer phone number.';$('#customer-phone').focus();return;}
  if(bill.some(l=>{const shade=stock.find(s=>s.sku===l.sku);return !shade||l.qty>available(shade)||l.qty>99;})){renderBill();toast('Check basket quantities');return;}
- if($('#whatsapp-receipt-consent').checked&&!whatsappNumber(phone)){$('#bill-error').textContent='Enter a valid WhatsApp number.';$('#customer-phone').focus();return;}
  const items=bill.map(l=>({...l})),total=items.reduce((sum,l)=>{const shade=stock.find(s=>s.sku===l.sku);return sum+product(shade).mrp_inr*l.qty},0);
  pendingReview={name,phone,method,items,requestId:billId,total,whatsappConsent:$("#whatsapp-receipt-consent").checked};
  $('#sale-review-lines').innerHTML=items.map(l=>{
@@ -377,12 +376,22 @@ $('#complete-sale').addEventListener('click',()=>{
   return '<div class="review-line"><span><strong>'+esc(p.name)+' · '+esc(shadeDisplayName(shade))+'</strong><small>'+esc(l.sku)+' · '+l.qty+' × '+fmt(p.mrp_inr)+'</small></span><strong>'+fmt(l.qty*p.mrp_inr)+'</strong></div>';
  }).join('');
  $('#sale-review-total').textContent=fmt(total);
- $('#sale-review-confirm').textContent=pendingReview.whatsappConsent?'Save & send to WhatsApp':'Save bill';
- $('#sale-review-customer').textContent=name+' · '+phone+' · '+method.toUpperCase()+' · '+(pendingReview.whatsappConsent?'WhatsApp receipt authorized':'No WhatsApp receipt authorization');
+ syncReviewConsent();
+
  $('#bill-error').textContent='';
  $('#sale-review-dialog').showModal();
 });
 const reviewDialog=$('#sale-review-dialog');
+function syncReviewConsent(){
+ if(!pendingReview)return;
+ pendingReview.whatsappConsent=$('#whatsapp-receipt-consent').checked;
+ const sale=pendingReview;
+ const valid=!sale.whatsappConsent||!!whatsappNumber(sale.phone);
+ $('#sale-review-confirm').textContent=sale.whatsappConsent?'Save & send to WhatsApp':'Save bill';
+ $('#sale-review-confirm').disabled=!valid;
+ $('#sale-review-customer').textContent=sale.name+' · '+sale.phone+' · '+sale.method.toUpperCase()+(valid?'':' · Invalid WhatsApp number. Go back to edit.');
+}
+$('#whatsapp-receipt-consent').addEventListener('change',syncReviewConsent);
 function closeReview(){if(reviewDialog.open)reviewDialog.close();pendingReview=null;}
 $('#sale-review-cancel').addEventListener('click',closeReview);
 $('#sale-review-x').addEventListener('click',closeReview);
@@ -412,7 +421,7 @@ function whatsappReceipt(data,sale){
   +'https://goknottiness.com';
 }
 $('#sale-review-confirm').addEventListener('click',async()=>{
- if(!pendingReview||busy)return;
+ if(!pendingReview||busy||(pendingReview.whatsappConsent&&!whatsappNumber(pendingReview.phone)))return;
  const sale=pendingReview;pendingReview=null;reviewDialog.close();
  // Open synchronously to preserve the browser user gesture; navigate only after saving.
  const waWindow=sale.whatsappConsent?window.open('about:blank','_blank'):null;
