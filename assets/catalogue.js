@@ -30,11 +30,11 @@ P[0].colors.sort((a,b)=>(desireSort.get(a[0])??999)-(desireSort.get(b[0])??999))
  * These remain POS/inventory-only until a verified count and photos are supplied.
  * Starlite is disabled for sale in Supabase until its MRP is confirmed.
  */
-const EXTRA_GK_PRODUCTS=[["Starlite",0,"Yarn",null],["Crochet hooks (single)",50,"Accessories","piece"],["Crochet hook set (Gemsy)",280,"Accessories","set"],["Crochet hook set (aluminum)",260,"Accessories","set"],["Green stick big",10,"Accessories","piece"],["Green stick small",5,"Accessories","piece"],["Green wire",7,"Accessories","piece"],["Gold wire",5,"Accessories","piece"],["Bouquet sheet single",25,"Accessories","sheet"],["Bouquet card single",20,"Accessories","card"],["Stitch marker with needle pack",25,"Accessories","pack"],["Keychain hook",5,"Accessories","piece"],["Claw clip big",50,"Accessories","pair"],["Claw clip small",35,"Accessories","pair"],["Button",5,"Accessories","piece"],["Magnet button",15,"Accessories","piece"],["Jellyfish",300,"Finished Crochet","piece"],["Octobus",280,"Finished Crochet","piece"],["Spiderman keychain",250,"Finished Crochet","piece"],["Animal keychain",250,"Finished Crochet","piece"]];
+const EXTRA_GK_PRODUCTS=[["Starlite",0,"Yarn",null],["Crochet hooks (single)",50,"Accessories","piece"],["Crochet hook set (Gemsy)",280,"Accessories","set"],["Crochet hook set (aluminum)",260,"Accessories","set"],["Green stick big",10,"Accessories","piece"],["Green stick small",5,"Accessories","piece"],["Green wire",7,"Accessories","piece"],["Gold wire",5,"Accessories","piece"],["Bouquet sheet single",25,"Accessories","sheet"],["Bouquet card single",20,"Accessories","card"],["Stitch marker with needle pack",25,"Accessories","pack"],["Keychain hook",5,"Accessories","piece"],["Claw clip big",50,"Accessories","pair"],["Claw clip small",35,"Accessories","pair"],["Button",5,"Accessories","piece"],["Magnet button",15,"Accessories","piece"],["Jellyfish",300,"Finished Crochet","piece"],["Octobus",280,"Finished Crochet","piece"],["Spiderman keychain",250,"Finished Crochet","piece"],["Animal keychain",250,"Finished Crochet","piece"],["Fresco",0,"Yarn",null],["Cotton Craft",0,"Yarn",null],["Summer Love",0,"Yarn",null],["Nova",0,"Yarn",null]];
 for(const [i,[name,price,category,unit]] of EXTRA_GK_PRODUCTS.entries()){
  const id=17+i;
  P.push({id,name,fibre:category,blend:unit?'Sold per '+unit:'',price,
-   weight:'',hook:null,shades:i===0?6:1,best:false,hue:HUES[id%HUES.length],
+   weight:'',hook:null,shades:i===0?6:0,best:false,hue:HUES[id%HUES.length],
    grams:null,metres:null,variants:[],colors:[],staffOnly:true,unit:unit||null});
 }
 const WEIGHTS=[2,3,4,5,6,7].map(n=>[n+" "+WEIGHT_NAMES[n],"Official yarn weight",n]);
