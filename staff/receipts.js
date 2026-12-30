@@ -1,7 +1,8 @@
 /* GoKnottiness DEV receipt archive.
  * All data is fetched through the existing authenticated, RLS-protected staff client.
  * Old bills use saved line prices, not today's product selling prices.
- * No real WhatsApp messages are sent from the DEV site.
+ * WhatsApp sharing opens the customer's chat on explicit staff action.
+ * No automated WhatsApp API delivery is claimed in development.
  */
 (() => {
   'use strict';
@@ -108,7 +109,7 @@
   }
   function textFor(order,items){
     const itemsText=items.map(l=>itemName(l)+'\n'+l.sku+' | '+l.quantity+' × '+money(l.unit_mrp_inr)+' = '+money(l.quantity*l.unit_mrp_inr)).join('\n\n');
-    return '*DEV TEST RECEIPT — NOT SENT*\n\n*GoKnottiness*\nElectronic City, Bengaluru\n\n'
+    return '*GoKnottiness*\n*DEVELOPMENT TEST RECEIPT*\nElectronic City, Bengaluru\n\n'
       +'*Receipt #'+order.receipt_no+'*\nDate: '+localDate(order.completed_at||order.created_at)
       +'\nType: '+displayChannel(order)+'\nCustomer: '+order.customer_name
       +'\n\n*Items*\n'+itemsText+'\n\n*Total: '+money(order.total_inr)+'*'
@@ -126,14 +127,14 @@
         window.print();return;
       }
       selected=order;selectedLines=items;status.textContent='';
-      $('#receipt-whatsapp-phone').value='';$('#receipt-whatsapp-confirm').checked=false;
+      $('#receipt-whatsapp-phone').value=order.customer_phone||'';
       preview.innerHTML=markup;
       $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
       const simulate=$('#receipt-simulate');
       simulate.hidden=order.channel!=='pos';
       simulate.disabled=false;
       dialog.showModal();
-      if(action==='whatsapp') $('#receipt-whatsapp-phone').focus();
+      if(action==='whatsapp'&&!whatsappNumber(order.customer_phone)) $('#receipt-whatsapp-phone').focus();
     }catch(err){
       summary.textContent='Receipt #'+order.receipt_no+': '+err.message;
     }
@@ -157,32 +158,33 @@
     $('#printed-receipt').innerHTML=htmlFor(selected,selectedLines);
     window.print();
   });
-  // Manual WhatsApp sharing deliberately opens a composer to a staff-entered TEST number.
-  // The browser does not send a WhatsApp message or change database state.
-  function testWhatsappNumber(raw){
-    const digits=String(raw||'').replace(/\D/g,'');
+  // Share real WhatsApp messages by opening the customer chat. The staff member
+  // chooses Send inside WhatsApp; opening a wa.me link alone does NOT deliver it.
+  function whatsappNumber(raw){
+    const cleaned=String(raw||'').trim(),digits=cleaned.replace(/\D/g,'');
     if(/^[6-9]\d{9}$/.test(digits))return '91'+digits;
     if(/^91[6-9]\d{9}$/.test(digits))return digits;
     if(/^0[6-9]\d{9}$/.test(digits))return '91'+digits.slice(1);
+    if(cleaned.startsWith('+')&&/^\d{8,15}$/.test(digits))return digits;
     return '';
+  }
+  function whatsappLink(order,items,rawPhone){
+    const phone=whatsappNumber(rawPhone);
+    if(!phone)return null;
+    return 'https://wa.me/'+phone+'?text='+encodeURIComponent(textFor(order,items));
   }
   $('#receipt-whatsapp').addEventListener('click',()=>{
     if(!selected)return;
-    const target=testWhatsappNumber($('#receipt-whatsapp-phone').value);
-    if(!target){status.textContent='Enter a valid 10-digit Indian test WhatsApp number.';$('#receipt-whatsapp-phone').focus();return;}
-    if(!$('#receipt-whatsapp-confirm').checked){status.textContent='Confirm that this is a test recipient before opening WhatsApp.';return;}
-    const message=textFor(selected,selectedLines).replace('*DEV TEST RECEIPT — NOT SENT*','*GOKNOTTINESS DEVELOPMENT TEST RECEIPT — NOT A REAL PURCHASE*');
-    const link='https://wa.me/'+target+'?text='+encodeURIComponent(message);
-    const win=window.open(link,'_blank','noopener,noreferrer');
-    status.textContent=win===null
-      ?'WhatsApp window may have been blocked by your browser. Allow pop-ups for this page.'
-      :'WhatsApp composer opened. The message is only sent if you press Send in WhatsApp.';
+    const link=whatsappLink(selected,selectedLines,$('#receipt-whatsapp-phone').value);
+    if(!link){status.textContent='Enter a valid WhatsApp number.';$('#receipt-whatsapp-phone').focus();return;}
+    window.open(link,'_blank','noopener,noreferrer');
+    status.textContent='WhatsApp opened with the receipt ready. Press Send in WhatsApp to deliver it.';
   });
   $('#receipt-copy').addEventListener('click',async()=>{
     if(!selected)return;
     try{
       await navigator.clipboard.writeText(textFor(selected,selectedLines));
-      status.textContent='Test receipt copied. No WhatsApp message was sent.';
+      status.textContent='Receipt text copied.';
     }catch(err){status.textContent='Copy failed: '+err.message;}
   });
   $('#receipt-simulate').addEventListener('click',async()=>{
