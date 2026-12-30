@@ -492,8 +492,7 @@ $('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
 function renderReceipt(data,items,name,phone,method){
- const rows=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),rate=s?product(s).mrp_inr:0;return '<tr><td>'+esc(s?product(s).name:'Yarn')+'<br><small>'+esc(l.sku)+'</small></td><td>'+l.qty+'</td><td>'+fmt(rate)+'</td><td>'+fmt(rate*l.qty)+'</td></tr>'}).join('');
- return '<img src="../assets/goknottiness-wordmark.png" alt="GoKnottiness" style="display:block;width:175px;max-width:100%;height:auto;margin:0 auto 8px"><h1>GOKNOTTINESS</h1><p>Electronic City, Bengaluru</p><p>Sales receipt #'+data.receipt_no+' · '+new Date().toLocaleString('en-IN')+'</p><p>Customer: '+esc(name)+' · '+esc(phone)+'</p><table><tr><th>Item</th><th>Qty</th><th>MRP</th><th>Amount</th></tr>'+rows+'</table><h2>Total: '+fmt(data.total_inr)+'</h2><p>Payment: '+esc(method.toUpperCase())+'</p><p>Thank you for shopping with us.</p>';
+ return window.GKReceipts.receiptMarkup({number:data.receipt_no,date:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()});
 }
 $('#stock-table').addEventListener('click',e=>{
  const b=e.target.closest('[data-adjust]');if(!b||role==='cashier')return;
