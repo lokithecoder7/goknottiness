@@ -130,9 +130,6 @@
       $('#receipt-whatsapp-phone').value=order.customer_phone||'';
       preview.innerHTML=markup;
       $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
-      const simulate=$('#receipt-simulate');
-      simulate.hidden=order.channel!=='pos';
-      simulate.disabled=false;
       dialog.showModal();
       if(action==='whatsapp'&&!whatsappNumber(order.customer_phone)) $('#receipt-whatsapp-phone').focus();
     }catch(err){
@@ -186,21 +183,6 @@
       await navigator.clipboard.writeText(textFor(selected,selectedLines));
       status.textContent='Receipt text copied.';
     }catch(err){status.textContent='Copy failed: '+err.message;}
-  });
-  $('#receipt-simulate').addEventListener('click',async()=>{
-    if(!selected||selected.channel!=='pos')return;
-    const target=selected;
-    const button=$('#receipt-simulate');button.disabled=true;
-    status.textContent='Checking saved bill in test mode…';
-    try{
-      const outcome=await I.sendPosReceipt(target.id);
-      if(outcome?.status==='simulated'){
-        status.textContent=outcome.duplicate
-          ?'This bill was already simulated. No new message was sent.'
-          :'Receipt test recorded. No real WhatsApp message was sent.';
-      }else status.textContent='Test result: '+(outcome?.message||outcome?.status||'Unknown');
-    }catch(err){status.textContent='Simulation was not completed: '+err.message;}
-    finally{button.disabled=false;}
   });
   window.GKReceipts=Object.freeze({open,invalidate,clear});
 })();
