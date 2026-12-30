@@ -95,7 +95,7 @@
   function receiptMarkup({number,date,channel,name,phone,items,total,payment,warning=false}){
     const e=escapeHTML, m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
     const meta=(label,value)=>'<div class="receipt-meta-row"><span>'+label+'</span><strong>'+e(value||'—')+'</strong></div>';
-    return '<article class="gk-receipt"><header class="receipt-brand"><h1 class="receipt-studio-name">GoKnottiness Yarn Studio</h1><p>Electronic City Phase 1, Bengaluru</p><h2>SALES RECEIPT</h2></header>'
+    return '<article class="gk-receipt"><header class="receipt-brand"><h1 class="receipt-studio-name">GoKnottiness</h1><p>GK Yarn Studio</p><p>Electronic City Phase 1, Bengaluru</p><h2>SALES RECEIPT</h2></header>'
       +'<section class="receipt-meta">'+meta('Receipt no.','#'+number)+meta('Date',date)+meta('Channel',channel)+meta('Customer',name)+meta('Mobile',phone)+'</section>'
       +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">MRP</th><th scope="col">Amount</th></tr></thead><tbody>'
       +items.map(l=>'<tr><td><strong>'+e(l.name)+'</strong><small>'+e(l.detail)+'</small></td><td>'+e(l.qty)+'</td><td>'+m(l.rate)+'</td><td>'+m(l.qty*l.rate)+'</td></tr>').join('')
@@ -107,7 +107,7 @@
   }
   function textFor(order,items){
     const itemsText=items.map(l=>itemName(l)+'\n'+l.sku+' | '+l.quantity+' × '+money(l.unit_mrp_inr)+' = '+money(l.quantity*l.unit_mrp_inr)).join('\n\n');
-    return '*GoKnottiness Yarn Studio*\nElectronic City Phase 1, Bengaluru\n\n'
+    return '*GoKnottiness*\nGK Yarn Studio\nElectronic City Phase 1, Bengaluru\n\n'
       +'*Receipt #'+order.receipt_no+'*\nDate: '+localDate(order.completed_at||order.created_at)
       +'\nType: '+displayChannel(order)+'\nCustomer: '+order.customer_name
       +'\n\n*Purchased items*\n'+itemsText+'\n\n*Total: '+money(order.total_inr)+'*'
