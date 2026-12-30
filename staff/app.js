@@ -5,7 +5,7 @@ const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stock=[],products=[],orders=[],lines=[],history=[],deliveryAddresses=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
 const stockPageSize=50;
-const devWhatsappSimulation=window.GK_ENVIRONMENT==='development';
+const devWhatsappSimulation=false; // Explicit staff consent enables real WhatsApp chat sharing in development.
 let lastTestWhatsAppReceipt='';
 const views=['bill','stock','orders','receipts','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
@@ -369,6 +369,7 @@ $('#complete-sale').addEventListener('click',()=>{
  if(name.length<2){$('#bill-error').textContent='Enter a customer name (at least 2 characters).';$('#customer-name').focus();return;}
  if(!/^[0-9+ ()-]{8,18}$/.test(phone)){$('#bill-error').textContent='Enter a valid customer phone number.';$('#customer-phone').focus();return;}
  if(bill.some(l=>{const shade=stock.find(s=>s.sku===l.sku);return !shade||l.qty>available(shade)||l.qty>99;})){renderBill();toast('Check basket quantities');return;}
+ if($('#whatsapp-receipt-consent').checked&&!whatsappNumber(phone)){$('#bill-error').textContent='Enter a valid WhatsApp number.';$('#customer-phone').focus();return;}
  const items=bill.map(l=>({...l})),total=items.reduce((sum,l)=>{const shade=stock.find(s=>s.sku===l.sku);return sum+product(shade).mrp_inr*l.qty},0);
  pendingReview={name,phone,method,items,requestId:billId,total,whatsappConsent:$("#whatsapp-receipt-consent").checked};
  $('#sale-review-lines').innerHTML=items.map(l=>{
@@ -376,6 +377,7 @@ $('#complete-sale').addEventListener('click',()=>{
   return '<div class="review-line"><span><strong>'+esc(p.name)+' · '+esc(shadeDisplayName(shade))+'</strong><small>'+esc(l.sku)+' · '+l.qty+' × '+fmt(p.mrp_inr)+'</small></span><strong>'+fmt(l.qty*p.mrp_inr)+'</strong></div>';
  }).join('');
  $('#sale-review-total').textContent=fmt(total);
+ $('#sale-review-confirm').textContent=pendingReview.whatsappConsent?'Save & send to WhatsApp':'Save bill';
  $('#sale-review-customer').textContent=name+' · '+phone+' · '+method.toUpperCase()+' · '+(pendingReview.whatsappConsent?'WhatsApp receipt authorized':'No WhatsApp receipt authorization');
  $('#bill-error').textContent='';
  $('#sale-review-dialog').showModal();
@@ -412,11 +414,15 @@ function whatsappReceipt(data,sale){
 $('#sale-review-confirm').addEventListener('click',async()=>{
  if(!pendingReview||busy)return;
  const sale=pendingReview;pendingReview=null;reviewDialog.close();
+ // Open synchronously to preserve the browser user gesture; navigate only after saving.
+ const waWindow=sale.whatsappConsent?window.open('about:blank','_blank'):null;
+ if(waWindow)waWindow.opener=null;
  busy=true;renderBill();
  let data;
  try{
   data=await I.rpc('gk_checkout_pos',{p_name:sale.name,p_phone:sale.phone,p_method:sale.method,p_lines:sale.items,p_request_id:sale.requestId});
  }catch(err){
+  if(waWindow&&!waWindow.closed)waWindow.close();
   // Keep the request ID and basket intact. A network failure can happen after a database commit.
   $('#bill-error').textContent='Could not confirm sale: '+err.message+'. Check recent bills before retrying; the same bill reference will be used.';
   toast('Sale status uncertain. Refresh/check bills before retrying.');
@@ -424,9 +430,9 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
  }
  lastReceipt=renderReceipt(data,sale.items,sale.name,sale.phone,sale.method);
  $('#printed-receipt').innerHTML=lastReceipt;$('#reprint-receipt').hidden=false;
- // Development must never construct a link that can contact a real customer.
+ // Real sharing is authorized by the staff checkbox.
  lastTestWhatsAppReceipt=devWhatsappSimulation?whatsappReceipt(data,sale):'';
- const waNumber=devWhatsappSimulation?'':whatsappNumber(sale.phone);
+ const waNumber=whatsappNumber(sale.phone);
  lastWhatsAppUrl=waNumber?'https://wa.me/'+waNumber+'?text='+encodeURIComponent(whatsappReceipt(data,sale)):'';
  $('#sale-success-whatsapp').disabled=devWhatsappSimulation?!lastTestWhatsAppReceipt:!lastWhatsAppUrl;
  $('#sale-success-whatsapp').textContent=devWhatsappSimulation?'Copy test receipt':(lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable');
@@ -435,45 +441,23 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
  $('#sale-success-details').textContent=fmt(data.total_inr??sale.total)+' · '+sale.method.toUpperCase()+' payment · Inventory updated';
  $('#sale-success').hidden=false;
  const delivery=$('#sale-success-delivery');
- delivery.textContent=devWhatsappSimulation
-   ?(sale.whatsappConsent?'Validating saved bill for simulated WhatsApp receipt…':'Test simulation skipped: consent not selected. No WhatsApp message sent.')
-   :(sale.whatsappConsent?'Submitting WhatsApp receipt automatically…':'WhatsApp not sent: customer consent was not recorded.');
+ delivery.dataset.status='';
+ delivery.textContent=sale.whatsappConsent?'Opening customer WhatsApp…':'Bill saved. WhatsApp not requested.';
  bill=[];billId=crypto.randomUUID();$('#customer-name').value='';$('#customer-phone').value='';$('#sku-search').value='';
  $('#whatsapp-receipt-consent').checked=false;
  $('#bill-error').textContent='';
  busy=false;renderBill();
  if(sale.whatsappConsent){
-  try{
-   const result=await I.sendPosReceipt(data.order_id);
-   const outcome=result?.status||'error';
-   if(devWhatsappSimulation&&outcome==='simulated'){
-    delivery.textContent=result?.duplicate
-      ?'Test receipt already simulated for this bill. No WhatsApp message was sent.'
-      :'WhatsApp test simulation passed: saved bill verified and logged. No real message was sent.';
-    delivery.dataset.status='simulated';
-   }else if(outcome==='submitted'){
-    delivery.textContent='WhatsApp receipt accepted by Meta. Delivery to the customer is not yet confirmed.';
-    delivery.dataset.status='submitted';
-    $('#sale-success-whatsapp').textContent='Share manually again';
-   }else if(outcome==='not_configured'){
-    delivery.textContent='Automatic WhatsApp is not activated yet. Meta credentials and an approved receipt template are required. Manual sharing is available.';
-    delivery.dataset.status='pending';
-   }else if(outcome==='processing'){
-    delivery.textContent='WhatsApp receipt already being processed. Check status before sending again.';
-    delivery.dataset.status='pending';
-   }else{
-    delivery.textContent='Automatic WhatsApp: '+(result?.message||'Could not confirm submission')+'. Use manual sharing if needed.';
-    delivery.dataset.status='warning';
-   }
-  }catch(err){
-   delivery.textContent=devWhatsappSimulation
-     ?'Test receipt simulation could not complete: '+err.message+'. Bill is saved; no WhatsApp message was sent.'
-     :'Automatic WhatsApp could not be confirmed: '+err.message+'. Your bill remains saved; check before resending.';
-   delivery.dataset.status='warning';
+  if(waWindow&&!waWindow.closed&&lastWhatsAppUrl){
+   waWindow.location.replace(lastWhatsAppUrl);
+   delivery.textContent='Customer WhatsApp opened with receipt ready. Press Send in WhatsApp to deliver it.';
+  }else{
+   if(waWindow&&!waWindow.closed)waWindow.close();
+   delivery.textContent='Bill saved. WhatsApp could not open automatically; use Send via WhatsApp.';
   }
  }
  try{await refresh()}catch(err){toast('Bill saved, but stock refresh failed: '+err.message)}
- toast('Bill saved successfully. '+(devWhatsappSimulation?'WhatsApp was not sent (test mode).':(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.')));
+ toast('Bill saved successfully. '+(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.'));
 });
 $('#sale-success-print').addEventListener('click',()=>{if(lastReceipt){$('#printed-receipt').innerHTML=lastReceipt;window.print()}});
 $('#sale-success-whatsapp').addEventListener('click',async()=>{
