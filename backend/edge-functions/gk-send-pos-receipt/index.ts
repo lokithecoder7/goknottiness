@@ -49,8 +49,11 @@ type Line={sku:string;quantity:number;unit_mrp_inr:number;product_id:number;shad
 function receiptItems(rows:Line[],productNames:Map<number,string>):string {
   const descriptions=rows.map(row=>{
     const product=productNames.get(row.product_id)||"Yarn";
-    const shade=(row.shade_name||row.sku).trim();
-    return product+" "+shade+" ("+row.sku+") x"+row.quantity+" = ₹"+money(row.quantity*row.unit_mrp_inr);
+    const code=String(row.sku||"").trim().toUpperCase();
+    const shade=String(row.shade_name||"").trim();
+    const placeholder=/^(?:shade name unverified|colou?r name not listed|name not specified|not specified|unspecified|unknown|n\/?a|not available|tbd|pending verification)$/i;
+    const hasName=shade&&shade.toUpperCase()!==code&&!placeholder.test(shade);
+    return product+(hasName?" "+shade:"")+" ("+code+") x"+row.quantity+" = ₹"+money(row.quantity*row.unit_mrp_inr);
   });
   let result="";
   const limit=680;
