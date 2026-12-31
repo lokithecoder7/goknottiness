@@ -4,7 +4,7 @@
 <link rel="icon" type="image/png" href="../assets/gk-icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261210-brand-unified"><link rel="stylesheet" href="checkout-v2.css?v=20261211-ux-v2"><link rel="stylesheet" href="brand-v3.css?v=20261213-wcag-billing-v4"><link rel="stylesheet" href="../assets/mobile-fit.css?v=20261213-staff-brand-v5"><link rel="stylesheet" href="../assets/dev-banner.css?v=20261212"><link rel="stylesheet" href="receipts.css?v=20261230-print-contact-v5"></head>
+<link rel="stylesheet" href="style.css?v=20261210-brand-unified"><link rel="stylesheet" href="checkout-v2.css?v=20261211-ux-v2"><link rel="stylesheet" href="brand-v3.css?v=20261213-wcag-billing-v4"><link rel="stylesheet" href="../assets/mobile-fit.css?v=20261213-staff-brand-v5"><link rel="stylesheet" href="../assets/dev-banner.css?v=20261212"><link rel="stylesheet" href="receipts.css?v=20261230-print-contact-v5"><link rel="stylesheet" href="manual.css?v=20261231-manual-pos-v1"></head>
 <body><div class="gk-dev-banner" role="status">GoKnottiness · DEVELOPMENT TEST SITE · UPI QR ACCEPTS REAL PAYMENTS</div>
 <header class="top"><a class="brand" href="../index.html" aria-label="GoKnottiness website"><span class="staff-brand-emblem" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" width="2048" height="2048"></span><img class="staff-brand-wordmark" src="../assets/goknottiness-wordmark.png" alt="GoKnottiness" width="797" height="84"></a><span class="staff-chip"><span class="staff-chip-dot" aria-hidden="true"></span> STUDIO BILLING • PRIVATE</span><button type="button" class="top-logout" id="logout" hidden>Sign out</button></header>
 <main class="shell">
@@ -40,6 +40,25 @@
       <div class="ply-filter-section"><span class="ply-filter-label" id="ply-filter-label">Ply / weight<small title="These are official yarn weight categories, not the number of twisted yarn strands.">Official yarn weight</small></span><div class="ply-filters" id="ply-filters" role="group" aria-labelledby="ply-filter-label"></div></div>
       <div class="catalog-subhead"><span id="catalog-section-label">READY TO SELL</span><span id="catalog-selection-hint">Tap a shade to add it</span></div>
       <div class="sku-search-results" id="sku-search-results" aria-live="polite"><p class="empty">Loading products…</p></div>
+      <details class="manual-entry" id="manual-pos-section">
+       <summary>＋ Add accessory / manual item <small>No tracked stock deducted</small></summary>
+       <div class="manual-entry-body">
+        <label class="manual-search-label" for="price-book-search">Find an accessory
+         <input id="price-book-search" type="search" placeholder="Search accessory price list…" autocomplete="off">
+        </label>
+        <div id="price-book-list" class="price-book-list" role="group" aria-label="Accessory price presets"></div>
+        <form id="manual-item-form">
+         <label>Product name<input id="manual-name" name="name" required maxlength="100" minlength="2" autocomplete="off" placeholder="Name of item"></label>
+         <div class="manual-form-row">
+          <label>Quantity<input id="manual-qty" type="number" name="qty" inputmode="numeric" min="1" max="99" step="1" value="1" required></label>
+          <label>Unit price (₹)<input id="manual-price" type="number" name="price" inputmode="numeric" min="1" max="100000" step="1" required placeholder="₹"></label>
+          <label>Unit<select id="manual-unit" name="unit"><option value="piece">Piece</option><option value="pack">Pack</option><option value="pair">Pair</option><option value="2 pairs">2 pairs</option><option value="set">Set</option><option value="other">Other</option></select></label>
+         </div>
+         <button class="primary manual-add-button" type="submit">Add to bill</button>
+        </form>
+        <p class="manual-disclaimer">Manual items are saved on the receipt but are not linked to inventory. Tracked yarns must be selected from the main catalogue.</p>
+       </div>
+      </details>
     </section>
     <section class="bill-right checkout-panel" id="checkout-panel" aria-labelledby="cart-title">
       <div class="cart-heading"><div><span class="kicker">CHECKOUT BASKET</span><h3 id="cart-title">Your bill <span aria-hidden="true">✦</span></h3></div><span id="bill-count" class="cart-counter">0 items</span></div>
@@ -106,5 +125,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-wrap" id="adjust-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="adjust-title"><h2 id="adjust-title">Adjust stock</h2><form id="adjust-form"><input type="hidden" id="adjust-sku"><label>New total quantity<input id="adjust-quantity" type="number" min="0" max="100000" required></label><label>Reason for correction<input id="adjust-reason" maxlength="250" minlength="5" required placeholder="Stock recount, received new stock…"></label><label class="check"><input id="adjust-reviewed" type="checkbox"> Mark verified after counting</label><div class="modal-actions"><button type="button" class="button" id="adjust-cancel">Cancel</button><button type="submit" class="primary">Save adjustment</button></div></form></div></div>
 <dialog id="sale-review-dialog" class="sale-review-dialog" aria-labelledby="sale-review-title"><div class="sale-review-top"><span class="kicker">FINAL CHECK</span><button type="button" id="sale-review-x" class="review-x" aria-label="Close sale review">×</button></div><h2 id="sale-review-title">Review this sale</h2><p>Confirm the details before saving the bill and reducing inventory.</p><div id="sale-review-lines" class="sale-review-lines"></div><div class="sale-review-totals"><span>Total to collect</span><strong id="sale-review-total">₹0</strong></div><div class="sale-review-customer" id="sale-review-customer"></div><label class="wa-consent-row" for="whatsapp-receipt-consent"><input type="checkbox" id="whatsapp-receipt-consent"><span><strong>Send receipt to customer WhatsApp</strong><small>With customer consent, opens their WhatsApp chat after saving the bill. Press Send in WhatsApp to deliver.</small></span></label><div class="sale-review-actions"><button type="button" class="button" id="sale-review-cancel">Back to edit</button><button type="button" class="primary" id="sale-review-confirm">Save bill</button></div></dialog>
-<script src="../assets/catalogue.js?v=20261230-master-catalogue-v1"></script><script src="../assets/inventory-config.js?v=20261210-db-connected"></script><script src="../assets/inventory-client.js?v=20261211-auto-whatsapp-v1"></script><script src="receipts.js?v=20261230-unified-receipt-v7"></script><script src="app.js?v=20261230-unified-receipt-v7"></script>
+<script src="../assets/catalogue.js?v=20261230-master-catalogue-v1"></script><script src="../assets/inventory-config.js?v=20261210-db-connected"></script><script src="../assets/inventory-client.js?v=20261211-auto-whatsapp-v1"></script><script src="receipts.js?v=20261231-manual-pos-v1"></script><script src="app.js?v=20261231-manual-pos-v1"></script>
 <script src="../assets/dev-safety.js?v=20261212"></script></body></html>

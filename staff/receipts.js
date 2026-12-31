@@ -82,28 +82,37 @@
   }
   async function linesFor(order){
     if(lineCache.has(order.id))return lineCache.get(order.id);
-    const rows=await I.table('gk_order_lines','order_id,sku,product_id,shade_name,quantity,unit_mrp_inr',
-      'order_id=eq.'+encodeURIComponent(order.id)+'&order=id.asc');
+    const [tracked,manual]=await Promise.all([
+      I.table('gk_order_lines','order_id,sku,product_id,shade_name,quantity,unit_mrp_inr',
+        'order_id=eq.'+encodeURIComponent(order.id)+'&order=id.asc'),
+      I.table('gk_pos_manual_lines','order_id,line_index,item_name,quantity,unit_price_inr,unit_label',
+        'order_id=eq.'+encodeURIComponent(order.id)+'&order=line_index.asc')
+    ]);
+    const rows=[...tracked,...manual.map(l=>({
+      manual:true,sku:'',product_id:null,item_name:l.item_name,
+      shade_name:'Manual item · '+l.unit_label+' · No stock deduction',
+      quantity:l.quantity,unit_mrp_inr:l.unit_price_inr
+    }))];
     if(!rows.length)throw Error('This bill has no saved line items and cannot be reconstructed');
     lineCache.set(order.id,rows);return rows;
   }
   function itemName(l){
-    const product=products.get(l.product_id)||'Product';
+    const product=l.manual?l.item_name:(products.get(l.product_id)||'Product');
     const shade=String(l.shade_name||'').trim();
-    return product+(shade&&shade.toUpperCase()!==l.sku.toUpperCase()?' · '+shade:'');
+    return product+(shade&&shade.toUpperCase()!==String(l.sku||'').toUpperCase()?' · '+shade:'');
   }
   function receiptMarkup({number,date,channel,name,phone,items,total,payment,warning=false}){
     const e=escapeHTML, m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
     const meta=(label,value)=>'<div class="receipt-meta-row"><span>'+label+'</span><strong>'+e(value||'—')+'</strong></div>';
     return '<article class="gk-receipt"><header class="receipt-brand"><h1 class="receipt-studio-name">GoKnottiness</h1><p>GK Yarn Studio</p><p>Electronic City Phase 1, Bengaluru</p><h2>SALES RECEIPT</h2></header>'
       +'<section class="receipt-meta">'+meta('Receipt no.','#'+number)+meta('Date',date)+meta('Channel',channel)+meta('Customer',name)+meta('Mobile',phone)+'</section>'
-      +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">MRP</th><th scope="col">Amount</th></tr></thead><tbody>'
+      +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead><tbody>'
       +items.map(l=>'<tr><td><strong>'+e(l.name)+'</strong><small>'+e(l.detail)+'</small></td><td>'+e(l.qty)+'</td><td>'+m(l.rate)+'</td><td>'+m(l.qty*l.rate)+'</td></tr>').join('')
       +'</tbody></table><section class="receipt-totals">'+meta('Total quantity',items.reduce((s,l)=>s+Number(l.qty),0))+'<div class="receipt-grand"><strong>Grand total</strong><strong>'+m(total)+'</strong></div>'+meta('Payment method',payment)
       +(warning?'<p>Review needed: saved line total differs from receipt total.</p>':'')+'</section><footer class="receipt-footer"><strong>Thank you for shopping with us!</strong><p>Happy crafting!</p><p>Instagram: @goknottiness</p><p>WhatsApp: +91 85480 91019</p></footer></article>';
   }
   function receiptData(order,items){
-    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:products.get(l.product_id)||'Product',detail:[l.shade_name,l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
+    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:l.manual?l.item_name:(products.get(l.product_id)||'Product'),detail:l.manual?l.shade_name:[l.shade_name,l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
   }
   function receiptText({number,date,channel,name,phone,items,total,payment,warning=false}){
     const m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
