@@ -3,16 +3,27 @@
 const I=window.GKInventory;const $=s=>document.querySelector(s);
 const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stock=[],products=[],orders=[],lines=[],history=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
+let stock=[],products=[],orders=[],lines=[],history=[],deliveryAddresses=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
 const stockPageSize=50;
-const views=['bill','stock','orders','history'];
+const devWhatsappSimulation=false; // Production opens the customer WhatsApp chat; no automatic delivery is implied.
+let lastTestWhatsAppReceipt='';
+const views=['bill','stock','orders','receipts','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
 function setStatus(text){$('#sync-status').textContent=text}
 function show(section){for(const id of ['setup','login','app'])$('#'+id).hidden=id!==section;$('#logout').hidden=section!=='app';}
-function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(const el of document.querySelectorAll('[data-tab]')){const yes=el.dataset.tab===name;el.classList.toggle('active',yes);el.setAttribute('aria-selected',String(yes));}$('#mobile-cart-jump').hidden=name!=='bill'||!bill.length;}
+function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(const el of document.querySelectorAll('[data-tab]')){const yes=el.dataset.tab===name;el.classList.toggle('active',yes);el.setAttribute('aria-selected',String(yes));el.tabIndex=yes?0:-1;}$('#mobile-cart-jump').hidden=name!=='bill'||!bill.length;if(name==='receipts')void window.GKReceipts?.open();}
 const available=s=>s.reviewed?Math.max(0,s.on_hand-s.reserved):0;
 const product=s=>products.find(p=>p.id===s.product_id)||{name:'Yarn',mrp_inr:0};
-const fullName=s=>product(s).name+' · '+(s.shade_name||s.sku);
+// Prefer a stored shade name, then the verified manufacturer catalogue, then the SKU.
+const catalogueShadeNames=new Map((window.GKCatalogue?.P||[]).flatMap(p=>
+ (p.colors||[]).map(([sku,name])=>[p.id+'|'+String(sku).trim().toUpperCase(),name])
+));
+const shadeDisplayName=s=>{
+ const supplied=String(s.shade_name||'').trim(),sku=String(s.sku||'').trim();
+ if(supplied&&supplied.toUpperCase()!==sku.toUpperCase())return supplied;
+ return catalogueShadeNames.get(s.product_id+'|'+sku.toUpperCase())||'Shade name unverified';
+};
+const fullName=s=>product(s).name+' · '+shadeDisplayName(s);
 // Ply metadata comes from the shared yarn catalogue, not from SKU prefixes
 // or an inferred hook size. Missing specifications remain "Not specified".
 const plyByProductName=new Map((window.GKCatalogue?.P||[]).map(p=>{
@@ -35,7 +46,7 @@ function matchingShades(){
  const q=$('#sku-search').value.trim().toLowerCase();
  return stock.filter(s=>product(s).active!==false&&matchesStockView(s)&&(selectedProduct==='all'||String(s.product_id)===selectedProduct)&&(selectedPly==='all'||plyFor(s)===selectedPly)&&(fullName(s)+' '+s.sku).toLowerCase().includes(q)).sort((a,b)=>{
   const aq=a.sku.toLowerCase()===q?0:1,bq=b.sku.toLowerCase()===q?0:1;
-  return aq-bq||product(a).name.localeCompare(product(b).name)||String(a.shade_name||'').localeCompare(String(b.shade_name||''),undefined,{numeric:true});
+  return aq-bq||product(a).name.localeCompare(product(b).name)||shadeDisplayName(a).localeCompare(shadeDisplayName(b),undefined,{numeric:true});
  });
 }
 function renderProductFilters(){
@@ -57,21 +68,24 @@ function renderPlyFilters(){
  for(const s of eligible){
   const ply=plyFor(s);counts.set(ply,(counts.get(ply)||0)+1);
  }
- // If a different product type or stock view lacks the selected ply,
- // reset to All plies rather than returning an unexpected empty catalogue.
- if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
  const values=[...counts.keys()].sort((a,b)=>{
   if(a==='Not specified')return 1;
   if(b==='Not specified')return -1;
   return parseInt(a,10)-parseInt(b,10);
  });
+ // A single yarn with one weight needs only its applicable weight, not an
+ // additional "All weights" button. Keep the complete filter for All yarns
+ // and for any product with multiple applicable weights.
+ const singleWeight=selectedProduct!=='all'&&values.length===1;
+ if(singleWeight)selectedPly=values[0];
+ else if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
  const chip=(value,label,count)=>'<button type="button" class="ply-filter'+(selectedPly===value?' active':'')+'" data-ply-filter="'+esc(value)+'" aria-pressed="'+(selectedPly===value)+'">'+esc(label)+' <span>'+count+'</span></button>';
- $('#ply-filters').innerHTML=chip('all','All weights',eligible.length)+values.map(value=>chip(value,value,counts.get(value))).join('');
+ $('#ply-filters').innerHTML=(singleWeight?'':chip('all','All weights',eligible.length))+values.map(value=>chip(value,value,counts.get(value))).join('');
 }
 function shadePhotoMarkup(s,p){
  const reference=window.GKCatalogue?.P?.[s.product_id];
  const possible=reference&&window.GKCatalogue?.photoCandidates?window.GKCatalogue.photoCandidates(reference,s.sku).slice(0,7):[];
- const label=esc(p.name+' '+(s.shade_name||s.sku));
+ const label=esc(p.name+' '+(shadeDisplayName(s)));
  const fallback='<span class="sku-photo-fallback" aria-hidden="true"><span>✳</span><small>NO PHOTO</small></span>';
  if(!possible.length)return fallback;
  return '<img class="sku-photo" src="'+esc(possible[0])+'" data-photo-options="'+esc(encodeURIComponent(JSON.stringify(possible)))+'" data-photo-index="0" alt="'+label+'" loading="lazy" decoding="async" width="68" height="68">';
@@ -83,12 +97,12 @@ function renderSearch(){
  $('#sku-search-results').innerHTML=shown.map(s=>{
   const quantity=available(s),p=product(s),low=quantity<=3,isOut=quantity===0,needsReview=!s.reviewed;
   const inCartQty=bill.find(l=>l.sku===s.sku)?.qty||0;
-  const limit=Math.min(99,quantity),sku=esc(s.sku),shade=esc(s.shade_name||s.sku);
+  const limit=Math.min(99,quantity),sku=esc(s.sku),shade=esc(shadeDisplayName(s));
   const name=esc(p.name),status=needsReview?'Needs verification':isOut?'Out of stock':quantity+' available'+(low?' · Low stock':'');
-  const label=esc(p.name+' '+(s.shade_name||s.sku));
+  const label=esc(p.name+' '+(shadeDisplayName(s)));
   return '<div class="sku-result'+(isOut?' is-unavailable':'')+(inCartQty?' is-in-cart':'')+'" data-catalog-card="'+sku+'" role="group" aria-label="'+label+'">'
    +'<span class="sku-image-frame">'+shadePhotoMarkup(s,p)+'</span>'
-   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong><small>'+sku+'</small>'
+   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong>'+(shade===sku?'':'<small>'+sku+'</small>')
    +'<span class="sku-availability'+(low&&!isOut?' low':'')+(isOut?' unavailable':'')+'">'+esc(status)+'</span></div>'
    +'<div class="sku-side"><strong class="sku-card-price">'+fmt(p.mrp_inr)+'</strong>'
    +'<div class="catalog-stepper" role="group" aria-label="Quantity in bill for '+label+'">'
@@ -130,7 +144,7 @@ function renderBill(){
  $('#bill-lines').innerHTML=bill.length?bill.map(l=>{
   const s=stock.find(v=>v.sku===l.sku);if(!s)return'';
   const price=product(s).mrp_inr,sku=esc(l.sku),left=available(s);
-  return '<article class="bill-line"><div class="bill-line-details"><small>'+esc(product(s).name)+'</small><strong>'+esc(s.shade_name||l.sku)+'</strong><small>'+sku+' · '+fmt(price)+' each</small></div><div class="bill-line-actions"><div class="qty-stepper" role="group" aria-label="Quantity for '+sku+'"><button type="button" data-bill-step="-1" data-bill-sku="'+sku+'" aria-label="Decrease '+sku+' quantity"'+(l.qty<=1||busy?' disabled':'')+'>−</button><input type="number" inputmode="numeric" min="1" max="'+Math.min(99,left)+'" value="'+l.qty+'" data-bill-qty="'+sku+'" aria-label="Set quantity for '+sku+'"'+(busy?' disabled':'')+'><button type="button" data-bill-step="1" data-bill-sku="'+sku+'" aria-label="Increase '+sku+' quantity"'+(l.qty>=Math.min(99,left)||busy?' disabled':'')+'>+</button></div><strong class="line-price">'+fmt(price*l.qty)+'</strong><button class="line-remove" type="button" data-bill-remove="'+sku+'" aria-label="Remove '+sku+' from bill"'+(busy?' disabled':'')+'>×</button></div></article>';
+  return '<article class="bill-line"><div class="bill-line-details"><small>'+esc(product(s).name)+'</small><strong>'+esc(shadeDisplayName(s))+'</strong><small>'+sku+' · '+fmt(price)+' each</small></div><div class="bill-line-actions"><div class="qty-stepper" role="group" aria-label="Quantity for '+sku+'"><button type="button" data-bill-step="-1" data-bill-sku="'+sku+'" aria-label="Decrease '+sku+' quantity"'+(l.qty<=1||busy?' disabled':'')+'>−</button><input type="number" inputmode="numeric" min="1" max="'+Math.min(99,left)+'" value="'+l.qty+'" data-bill-qty="'+sku+'" aria-label="Set quantity for '+sku+'"'+(busy?' disabled':'')+'><button type="button" data-bill-step="1" data-bill-sku="'+sku+'" aria-label="Increase '+sku+' quantity"'+(l.qty>=Math.min(99,left)||busy?' disabled':'')+'>+</button></div><strong class="line-price">'+fmt(price*l.qty)+'</strong><button class="line-remove" type="button" data-bill-remove="'+sku+'" aria-label="Remove '+sku+' from bill"'+(busy?' disabled':'')+'>×</button></div></article>';
  }).join(''):'<div class="cart-empty"><span class="cart-empty-art" aria-hidden="true"><img src="../assets/goknottiness-mark.webp" alt="" loading="lazy"></span><strong>Your basket is ready</strong><p>Pick a shade to begin your next sale.</p></div>';
  $('#bill-total').textContent=fmt(total);
  $('#bill-units').textContent=count+' unit'+(count===1?'':'s');
@@ -184,7 +198,7 @@ function csvCell(value){
 function exportInventory(){
  const rows=filteredInventory();if(!rows.length)return;
  const data=[['Product','Shade','SKU','MRP (INR)','On hand','Reserved','Available','Status','Reviewed']];
- for(const s of rows){const p=product(s);data.push([p.name,s.shade_name,s.sku,p.mrp_inr,s.on_hand,s.reserved,available(s),stockStatus(s),s.reviewed?'Yes':'No'])}
+ for(const s of rows){const p=product(s);data.push([p.name,shadeDisplayName(s),s.sku,p.mrp_inr,s.on_hand,s.reserved,available(s),stockStatus(s),s.reviewed?'Yes':'No'])}
  const csv='\uFEFF'+data.map(row=>row.map(csvCell).join(',')).join('\r\n');
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
  link.href=url;link.download='goknottiness-inventory-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
@@ -197,8 +211,18 @@ function renderOrders(){
  const relevant=orders.filter(o=>o.channel==='online').slice(0,75);
  $('#online-orders').innerHTML=relevant.map(o=>{
  const items=lines.filter(l=>l.order_id===o.id).map(l=>esc(l.sku)+' × '+l.quantity).join(' · ');
+ const addr=deliveryAddresses.find(a=>a.order_id===o.id);
+ const delivery=addr?
+  '<div class="order-delivery" style="margin-top:10px;padding:10px;background:#f0f6f3;border:1px solid #d6e4dc;border-radius:8px">'
+   +'<strong>Delivery address</strong><br>'
+   +esc(addr.recipient_name)+' · '+esc(addr.phone)+'<br>'
+   +esc(addr.line1)+(addr.line2?', '+esc(addr.line2):'')+'<br>'
+   +(addr.landmark?esc(addr.landmark)+'<br>':'')
+   +esc(addr.city)+', '+esc(addr.state)+' – '+esc(addr.postal_code)+', India'
+   +'</div>'
+  :'<p class="footnote">No delivery address recorded (older or pickup-only order).</p>';
  const active=o.status==='reserved';
- return '<article class="order"><div class="order-top"><div><strong>#'+o.receipt_no+' · '+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+' · '+new Date(o.created_at).toLocaleString('en-IN')+'</small><small>'+items+'</small></div><div><span class="pill '+(!active?'out':'')+'">'+esc(o.status)+'</span><strong>'+fmt(o.total_inr)+'</strong></div></div>'+(active?'<div class="order-actions"><select aria-label="Payment method" data-order-payment="'+o.id+'"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select><button type="button" class="primary" data-confirm="'+o.id+'">Confirm sale</button><button type="button" class="button" data-cancel="'+o.id+'">Cancel reservation</button></div><p class="footnote">Held until '+new Date(o.reserved_until).toLocaleString('en-IN')+'</p>':'')+'</article>';
+ return '<article class="order"><div class="order-top"><div><strong>#'+o.receipt_no+' · '+esc(o.customer_name)+'</strong><small>'+esc(o.customer_phone)+' · '+new Date(o.created_at).toLocaleString('en-IN')+'</small><small>'+items+'</small></div><div><span class="pill '+(!active?'out':'')+'">'+esc(o.status)+'</span><strong>'+fmt(o.total_inr)+'</strong></div></div>'+delivery+(active?'<div class="order-actions"><select aria-label="Payment method" data-order-payment="'+o.id+'"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select><button type="button" class="primary" data-confirm="'+o.id+'">Confirm sale</button><button type="button" class="button" data-cancel="'+o.id+'">Cancel reservation</button></div><p class="footnote">Held until '+new Date(o.reserved_until).toLocaleString('en-IN')+'</p>':'')+'</article>';
  }).join('')||'<p class="empty">No online orders yet.</p>';
 }
 async function refresh(){
@@ -206,15 +230,17 @@ async function refresh(){
  setStatus('Syncing…');
  // Calling stock availability also expires timed-out online reservations.
  await I.available();
- const [p,s,o,l,ev]=await Promise.all([
+ const [p,s,o,l,ev,addresses]=await Promise.all([
   I.table('gk_products','id,name,mrp_inr,active','order=id.asc'),
   I.tableAll('gk_stock','sku,product_id,shade_name,on_hand,reserved,reviewed,source,notes','order=product_id.asc,sku.asc'),
   I.table('gk_orders','id,receipt_no,channel,status,customer_name,customer_phone,total_inr,payment_method,created_at,reserved_until','order=created_at.desc&limit=500'),
   I.table('gk_order_lines','order_id,sku,quantity','order=id.desc&limit=1500'),
-  I.table('gk_stock_events','sku,delta_on_hand,delta_reserved,event_kind,order_id,reason,created_at','order=created_at.desc&limit=300')
+  I.table('gk_stock_events','sku,delta_on_hand,delta_reserved,event_kind,order_id,reason,created_at','order=created_at.desc&limit=300'),
+  I.table('gk_order_delivery_addresses','order_id,recipient_name,phone,line1,line2,landmark,city,state,postal_code','order=created_at.desc&limit=500').catch(e=>{if(/PGRST205|could not find the table|relation .* does not exist/i.test(String(e.message||'')))return [];throw e;})
  ]);
- products=p;stock=s;orders=o;lines=l;history=ev;
+ products=p;stock=s;orders=o;lines=l;history=ev;deliveryAddresses=addresses;
  renderMetrics();renderProductFilters();renderSearch();renderBill();renderInventory();renderOrders();renderHistory();
+ window.GKReceipts?.invalidate();if(!$('#tab-receipts').hidden)void window.GKReceipts?.open();
  setStatus('Synced '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
  }catch(e){setStatus('Sync failed');toast(e.message)}
 }
@@ -234,7 +260,7 @@ $('#login-form').addEventListener('submit',async e=>{
  try{await I.signInPin(pin);$('#staff-passcode').value='';await enter();}
  catch(err){$('#staff-passcode').value='';$('#login-error').textContent=err.message}finally{btn.disabled=false}
 });
-$('#logout').addEventListener('click',()=>{I.signOut();stock=[];bill=[];lastReceipt='';lastWhatsAppUrl='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
+$('#logout').addEventListener('click',()=>{I.signOut();window.GKReceipts?.clear();stock=[];bill=[];lastReceipt='';lastWhatsAppUrl='';lastTestWhatsAppReceipt='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
 $('#refresh').addEventListener('click',refresh);
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
 $('#sku-search').addEventListener('input',()=>{catalogLimit=36;renderSearch()});
@@ -254,7 +280,23 @@ $('#catalog-stock-views').addEventListener('click',e=>{
 });
 $('#product-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-product-filter]');if(!b)return;
- selectedProduct=b.dataset.productFilter;catalogLimit=36;renderProductFilters();renderSearch();
+ selectedProduct=b.dataset.productFilter;
+ // Switching yarn types should not preserve an unrelated weight choice.
+ selectedPly='all';catalogLimit=36;renderProductFilters();renderSearch();
+});
+// Standard arrow-key navigation for the accessible staff tablist.
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ const current=e.target.closest('[role="tab"][data-tab]');
+ if(!current)return;
+ const tabs=[...document.querySelectorAll('.tabs [role="tab"][data-tab]')];
+ const index=tabs.indexOf(current);
+ if(index<0)return;
+ const next=e.key==='Home'?tabs[0]:e.key==='End'?tabs[tabs.length-1]:
+   tabs[(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+ e.preventDefault();
+ tab(next.dataset.tab);
+ next.focus();
 });
 $('#ply-filters').addEventListener('click',e=>{
  const b=e.target.closest('[data-ply-filter]');if(!b)return;
@@ -331,14 +373,25 @@ $('#complete-sale').addEventListener('click',()=>{
  pendingReview={name,phone,method,items,requestId:billId,total,whatsappConsent:$("#whatsapp-receipt-consent").checked};
  $('#sale-review-lines').innerHTML=items.map(l=>{
   const shade=stock.find(s=>s.sku===l.sku),p=product(shade);
-  return '<div class="review-line"><span><strong>'+esc(p.name)+' · '+esc(shade.shade_name||shade.sku)+'</strong><small>'+esc(l.sku)+' · '+l.qty+' × '+fmt(p.mrp_inr)+'</small></span><strong>'+fmt(l.qty*p.mrp_inr)+'</strong></div>';
+  return '<div class="review-line"><span><strong>'+esc(p.name)+' · '+esc(shadeDisplayName(shade))+'</strong><small>'+esc(l.sku)+' · '+l.qty+' × '+fmt(p.mrp_inr)+'</small></span><strong>'+fmt(l.qty*p.mrp_inr)+'</strong></div>';
  }).join('');
  $('#sale-review-total').textContent=fmt(total);
- $('#sale-review-customer').textContent=name+' · '+phone+' · '+method.toUpperCase()+' · '+(pendingReview.whatsappConsent?'WhatsApp receipt authorized':'No WhatsApp receipt authorization');
+ syncReviewConsent();
+
  $('#bill-error').textContent='';
  $('#sale-review-dialog').showModal();
 });
 const reviewDialog=$('#sale-review-dialog');
+function syncReviewConsent(){
+ if(!pendingReview)return;
+ pendingReview.whatsappConsent=$('#whatsapp-receipt-consent').checked;
+ const sale=pendingReview;
+ const valid=!sale.whatsappConsent||!!whatsappNumber(sale.phone);
+ $('#sale-review-confirm').textContent=sale.whatsappConsent?'Save & send to WhatsApp':'Save bill';
+ $('#sale-review-confirm').disabled=!valid;
+ $('#sale-review-customer').textContent=sale.name+' · '+sale.phone+' · '+sale.method.toUpperCase()+(valid?'':' · Invalid WhatsApp number. Go back to edit.');
+}
+$('#whatsapp-receipt-consent').addEventListener('change',syncReviewConsent);
 function closeReview(){if(reviewDialog.open)reviewDialog.close();pendingReview=null;}
 $('#sale-review-cancel').addEventListener('click',closeReview);
 $('#sale-review-x').addEventListener('click',closeReview);
@@ -352,88 +405,75 @@ function whatsappNumber(input){
  return '';
 }
 function whatsappReceipt(data,sale){
- const formatDate=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
- const productsText=sale.items.map(item=>{
-  const shade=stock.find(x=>x.sku===item.sku),p=shade?product(shade):{name:'Yarn',mrp_inr:0};
-  return p.name+' - '+(shade?.shade_name||item.sku)+'\n'+item.sku+' | '+item.qty+' x '+fmt(p.mrp_inr)+' = '+fmt(item.qty*p.mrp_inr);
- }).join('\n\n');
- return '*GoKnottiness*\nYarn & Craft Studio, Electronic City, Bengaluru\n\n'
-  +'*Receipt #'+data.receipt_no+'*\n'
-  +'Date: '+formatDate+'\n'
-  +'Customer: '+sale.name+'\n\n'
-  +'*Purchased items*\n'+productsText+'\n\n'
-  +'*Total: '+fmt(data.total_inr??sale.total)+'*\n'
-  +'Payment: '+sale.method.toUpperCase()+'\n\n'
-  +'Thank you for shopping with us!\n'
-  +'https://goknottiness.com';
+ return window.GKReceipts.receiptText(posReceiptData(data,sale.items,sale.name,sale.phone,sale.method));
 }
 $('#sale-review-confirm').addEventListener('click',async()=>{
- if(!pendingReview||busy)return;
+ if(!pendingReview||busy||(pendingReview.whatsappConsent&&!whatsappNumber(pendingReview.phone)))return;
  const sale=pendingReview;pendingReview=null;reviewDialog.close();
+ // Open synchronously to preserve the browser user gesture; navigate only after saving.
+ const waWindow=sale.whatsappConsent?window.open('about:blank','_blank'):null;
+ if(waWindow)waWindow.opener=null;
  busy=true;renderBill();
  let data;
  try{
   data=await I.rpc('gk_checkout_pos',{p_name:sale.name,p_phone:sale.phone,p_method:sale.method,p_lines:sale.items,p_request_id:sale.requestId});
  }catch(err){
+  if(waWindow&&!waWindow.closed)waWindow.close();
   // Keep the request ID and basket intact. A network failure can happen after a database commit.
   $('#bill-error').textContent='Could not confirm sale: '+err.message+'. Check recent bills before retrying; the same bill reference will be used.';
   toast('Sale status uncertain. Refresh/check bills before retrying.');
   busy=false;renderBill();return;
  }
+ data.receiptDisplayDate=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
  lastReceipt=renderReceipt(data,sale.items,sale.name,sale.phone,sale.method);
  $('#printed-receipt').innerHTML=lastReceipt;$('#reprint-receipt').hidden=false;
+ // Real sharing is authorized by the staff checkbox.
+ lastTestWhatsAppReceipt=devWhatsappSimulation?whatsappReceipt(data,sale):'';
  const waNumber=whatsappNumber(sale.phone);
  lastWhatsAppUrl=waNumber?'https://wa.me/'+waNumber+'?text='+encodeURIComponent(whatsappReceipt(data,sale)):'';
- $('#sale-success-whatsapp').disabled=!lastWhatsAppUrl;
- $('#sale-success-whatsapp').textContent=lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable';
- $('#reshare-whatsapp').hidden=!lastWhatsAppUrl;
+ $('#sale-success-whatsapp').disabled=devWhatsappSimulation?!lastTestWhatsAppReceipt:!lastWhatsAppUrl;
+ $('#sale-success-whatsapp').textContent=devWhatsappSimulation?'Copy test receipt':(lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable');
+ $('#reshare-whatsapp').hidden=devWhatsappSimulation||!lastWhatsAppUrl;
  $('#sale-success-title').textContent='Bill #'+data.receipt_no+' saved successfully';
  $('#sale-success-details').textContent=fmt(data.total_inr??sale.total)+' · '+sale.method.toUpperCase()+' payment · Inventory updated';
  $('#sale-success').hidden=false;
  const delivery=$('#sale-success-delivery');
- delivery.textContent=sale.whatsappConsent?'Submitting WhatsApp receipt automatically…':'WhatsApp not sent: customer consent was not recorded.';
+ delivery.dataset.status='';
+ delivery.textContent=sale.whatsappConsent?'Opening customer WhatsApp…':'Bill saved. WhatsApp not requested.';
  bill=[];billId=crypto.randomUUID();$('#customer-name').value='';$('#customer-phone').value='';$('#sku-search').value='';
  $('#whatsapp-receipt-consent').checked=false;
  $('#bill-error').textContent='';
  busy=false;renderBill();
  if(sale.whatsappConsent){
-  try{
-   const result=await I.sendPosReceipt(data.order_id);
-   const outcome=result?.status||'error';
-   if(outcome==='submitted'){
-    delivery.textContent='WhatsApp receipt accepted by Meta. Delivery to the customer is not yet confirmed.';
-    delivery.dataset.status='submitted';
-    $('#sale-success-whatsapp').textContent='Share manually again';
-   }else if(outcome==='not_configured'){
-    delivery.textContent='Automatic WhatsApp is not activated yet. Meta credentials and an approved receipt template are required. Manual sharing is available.';
-    delivery.dataset.status='pending';
-   }else if(outcome==='processing'){
-    delivery.textContent='WhatsApp receipt already being processed. Check status before sending again.';
-    delivery.dataset.status='pending';
-   }else{
-    delivery.textContent='Automatic WhatsApp: '+(result?.message||'Could not confirm submission')+'. Use manual sharing if needed.';
-    delivery.dataset.status='warning';
-   }
-  }catch(err){
-   delivery.textContent='Automatic WhatsApp could not be confirmed: '+err.message+'. Your bill remains saved; check before resending.';
-   delivery.dataset.status='warning';
+  if(waWindow&&!waWindow.closed&&lastWhatsAppUrl){
+   waWindow.location.replace(lastWhatsAppUrl);
+   delivery.textContent='Customer WhatsApp opened with receipt ready. Press Send in WhatsApp to deliver it.';
+  }else{
+   if(waWindow&&!waWindow.closed)waWindow.close();
+   delivery.textContent='Bill saved. WhatsApp could not open automatically; use Send via WhatsApp.';
   }
  }
  try{await refresh()}catch(err){toast('Bill saved, but stock refresh failed: '+err.message)}
  toast('Bill saved successfully. '+(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.'));
 });
-$('#sale-success-print').addEventListener('click',()=>{if(lastReceipt)window.print()});
-$('#sale-success-whatsapp').addEventListener('click',()=>{
+$('#sale-success-print').addEventListener('click',()=>{if(lastReceipt){$('#printed-receipt').innerHTML=lastReceipt;window.print()}});
+$('#sale-success-whatsapp').addEventListener('click',async()=>{
+ if(devWhatsappSimulation){
+  if(!lastTestWhatsAppReceipt)return;
+  try{
+   await navigator.clipboard.writeText(lastTestWhatsAppReceipt);
+   toast('Test receipt copied. No WhatsApp message was sent.');
+  }catch(_){toast('Could not copy test receipt. The printed receipt is still available.')}
+  return;
+ }
  if(!lastWhatsAppUrl)return;
  window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer');
 });
-$('#reshare-whatsapp').addEventListener('click',()=>{if(lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
+$('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
-function renderReceipt(data,items,name,phone,method){
- const rows=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),rate=s?product(s).mrp_inr:0;return '<tr><td>'+esc(s?product(s).name:'Yarn')+'<br><small>'+esc(l.sku)+'</small></td><td>'+l.qty+'</td><td>'+fmt(rate)+'</td><td>'+fmt(rate*l.qty)+'</td></tr>'}).join('');
- return '<img src="../assets/goknottiness-wordmark.png" alt="GoKnottiness" style="display:block;width:175px;max-width:100%;height:auto;margin:0 auto 8px"><h1>GOKNOTTINESS</h1><p>Electronic City, Bengaluru</p><p>Sales receipt #'+data.receipt_no+' · '+new Date().toLocaleString('en-IN')+'</p><p>Customer: '+esc(name)+' · '+esc(phone)+'</p><table><tr><th>Item</th><th>Qty</th><th>MRP</th><th>Amount</th></tr>'+rows+'</table><h2>Total: '+fmt(data.total_inr)+'</h2><p>Payment: '+esc(method.toUpperCase())+'</p><p>Thank you for shopping with us.</p>';
-}
+function posReceiptData(data,items,name,phone,method){return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()};}
+function renderReceipt(data,items,name,phone,method){return window.GKReceipts.receiptMarkup(posReceiptData(data,items,name,phone,method));}
 $('#stock-table').addEventListener('click',e=>{
  const b=e.target.closest('[data-adjust]');if(!b||role==='cashier')return;
  const s=stock.find(x=>x.sku===b.dataset.adjust);if(!s)return;

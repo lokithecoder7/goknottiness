@@ -1,0 +1,184 @@
+/* GoKnottiness private receipt archive.
+ * All data is fetched through the existing authenticated, RLS-protected staff client.
+ * Old bills use saved line prices, not today's product selling prices.
+ * WhatsApp sharing opens the customer's chat on explicit staff action.
+ * WhatsApp sharing is a user-initiated chat handoff, not automatic delivery.
+ */
+(() => {
+  'use strict';
+  const I=window.GKInventory;
+  const $=selector=>document.querySelector(selector);
+  const money=value=>'₹'+Number(value||0).toLocaleString('en-IN');
+  const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const localDate=value=>value?new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}):'—';
+  const pageSize=25;
+  let receipts=[],products=new Map(),lineCache=new Map(),page=0,loaded=false,loading=false,epoch=0,selected=null,selectedLines=[];
+  const dialog=$('#receipt-dialog');
+  const summary=$('#receipts-summary');
+  const search=$('#receipt-search');
+  const channel=$('#receipt-channel');
+  const preview=$('#receipt-preview');
+  const status=$('#receipt-action-status');
+
+  const displayChannel=o=>o.channel==='pos'?'In-store':o.channel==='online'?'Online':o.channel;
+  const rowsForFilter=()=>{
+    const q=search.value.trim().toLowerCase(),type=channel.value;
+    return receipts.filter(o=>(type==='all'||o.channel===type)&&
+      (!q||[o.receipt_no,o.customer_name,o.customer_phone,o.payment_method,displayChannel(o)]
+        .some(x=>String(x??'').toLowerCase().includes(q))));
+  };
+  function render(){
+    const filtered=rowsForFilter(),totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+    page=Math.min(page,totalPages-1);
+    const subset=filtered.slice(page*pageSize,(page+1)*pageSize);
+    $('#receipts-table').innerHTML=subset.map(o=>{
+      const id=escapeHTML(o.id),number=escapeHTML(o.receipt_no);
+      return '<tr><td><strong>#'+number+'</strong><small>'+escapeHTML(displayChannel(o))+'</small></td>'
+        +'<td>'+escapeHTML(localDate(o.completed_at||o.created_at))+'</td>'
+        +'<td>'+escapeHTML(o.customer_name)+'<small>'+escapeHTML(o.customer_phone)+'</small></td>'
+        +'<td>'+escapeHTML(String(o.payment_method||'—').toUpperCase())+'</td>'
+        +'<td><strong>'+money(o.total_inr)+'</strong></td>'
+        +'<td class="receipts-row-actions">'
+        +'<button type="button" class="button" data-receipt-view="'+id+'">View</button>'
+        +'<button type="button" class="button" data-receipt-print="'+id+'">Print receipt</button>'
+        +'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send to WhatsApp</button></td></tr>';
+    }).join('')||'<tr><td colspan="6" class="receipts-empty">No completed receipts match your search.</td></tr>';
+    const from=filtered.length?page*pageSize+1:0;
+    summary.textContent='Showing '+from+'–'+(from+subset.length)+' of '+filtered.length+' completed receipts';
+    $('#receipts-page').textContent='Page '+(page+1)+' of '+totalPages;
+    $('#receipts-prev').disabled=page===0;
+    $('#receipts-next').disabled=page>=totalPages-1;
+  }
+  async function open(force=false){
+    if(!I?.configured){summary.textContent='Inventory service not connected';return;}
+    if(loading)return;
+    if(loaded&&!force){render();return;}
+    const version=++epoch;loading=true;
+    summary.textContent='Loading saved receipts…';
+    try{
+      const [saved,productRows]=await Promise.all([
+        I.tableAll('gk_orders','id,receipt_no,channel,status,customer_name,customer_phone,total_inr,payment_method,created_at,completed_at',
+          'status=eq.completed&order=created_at.desc'),
+        I.table('gk_products','id,name','order=id.asc')
+      ]);
+      if(version!==epoch)return;
+      receipts=saved.filter(o=>o.status==='completed');
+      products=new Map(productRows.map(p=>[p.id,p.name]));
+      loaded=true;render();
+    }catch(err){
+      if(version!==epoch)return;
+      summary.textContent='Could not load receipts: '+err.message;
+      $('#receipts-table').innerHTML='<tr><td colspan="6" class="receipts-empty">Receipts unavailable. Use Refresh to retry.</td></tr>';
+    }finally{if(version===epoch)loading=false;}
+  }
+  function invalidate(){loaded=false;lineCache.clear();}
+  function clear(){
+    ++epoch;loading=false;loaded=false;receipts=[];products.clear();lineCache.clear();page=0;
+    selected=null;selectedLines=[];search.value='';channel.value='all';
+    summary.textContent='Open this tab to load completed bills.';
+    $('#receipts-table').innerHTML='';
+    if(dialog.open)dialog.close();
+    preview.innerHTML='';status.textContent='';
+  }
+  async function linesFor(order){
+    if(lineCache.has(order.id))return lineCache.get(order.id);
+    const rows=await I.table('gk_order_lines','order_id,sku,product_id,shade_name,quantity,unit_mrp_inr',
+      'order_id=eq.'+encodeURIComponent(order.id)+'&order=id.asc');
+    if(!rows.length)throw Error('This bill has no saved line items and cannot be reconstructed');
+    lineCache.set(order.id,rows);return rows;
+  }
+  function itemName(l){
+    const product=products.get(l.product_id)||'Product';
+    const shade=String(l.shade_name||'').trim();
+    return product+(shade&&shade.toUpperCase()!==l.sku.toUpperCase()?' · '+shade:'');
+  }
+  function receiptMarkup({number,date,channel,name,phone,items,total,payment,warning=false}){
+    const e=escapeHTML, m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const meta=(label,value)=>'<div class="receipt-meta-row"><span>'+label+'</span><strong>'+e(value||'—')+'</strong></div>';
+    return '<article class="gk-receipt"><header class="receipt-brand"><h1 class="receipt-studio-name">GoKnottiness</h1><p>GK Yarn Studio</p><p>Electronic City Phase 1, Bengaluru</p><h2>SALES RECEIPT</h2></header>'
+      +'<section class="receipt-meta">'+meta('Receipt no.','#'+number)+meta('Date',date)+meta('Channel',channel)+meta('Customer',name)+meta('Mobile',phone)+'</section>'
+      +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">MRP</th><th scope="col">Amount</th></tr></thead><tbody>'
+      +items.map(l=>'<tr><td><strong>'+e(l.name)+'</strong><small>'+e(l.detail)+'</small></td><td>'+e(l.qty)+'</td><td>'+m(l.rate)+'</td><td>'+m(l.qty*l.rate)+'</td></tr>').join('')
+      +'</tbody></table><section class="receipt-totals">'+meta('Total quantity',items.reduce((s,l)=>s+Number(l.qty),0))+'<div class="receipt-grand"><strong>Grand total</strong><strong>'+m(total)+'</strong></div>'+meta('Payment method',payment)
+      +(warning?'<p>Review needed: saved line total differs from receipt total.</p>':'')+'</section><footer class="receipt-footer"><strong>Thank you for shopping with us!</strong><p>Happy crafting!</p><p>Instagram: @goknottiness</p><p>WhatsApp: +91 85480 91019</p></footer></article>';
+  }
+  function receiptData(order,items){
+    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:products.get(l.product_id)||'Product',detail:[l.shade_name,l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
+  }
+  function receiptText({number,date,channel,name,phone,items,total,payment,warning=false}){
+    const m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const rule='──────────────────';
+    return ['*GoKnottiness*','GK Yarn Studio','Electronic City Phase 1, Bengaluru','','*SALES RECEIPT*',rule,'Receipt no.: #'+number,'Date: '+date,'Channel: '+channel,'Customer: '+name,'Mobile: '+phone,rule,'*Purchased items*','',items.map(l=>[l.name,l.detail,l.qty+' × '+m(l.rate)+' = '+m(l.qty*l.rate)].join('\n')).join('\n\n'),rule,'Total quantity: '+items.reduce((s,l)=>s+Number(l.qty),0),'*Grand total: '+m(total)+'*','Payment method: '+payment,...(warning?['Review needed: saved line total differs from receipt total.']:[]),rule,'Thank you for shopping with us!','Happy crafting!','Instagram: @goknottiness','WhatsApp: +91 85480 91019'].join('\n');
+  }
+  function htmlFor(order,items){return receiptMarkup(receiptData(order,items));}
+  function textFor(order,items){return receiptText(receiptData(order,items));}
+  async function load(id,action){
+    const order=receipts.find(o=>o.id===id&&o.status==='completed');
+    if(!order){summary.textContent='Receipt not found';return;}
+    try{
+      const items=await linesFor(order);
+      const markup=htmlFor(order,items);
+      if(action==='print'){
+        $('#printed-receipt').innerHTML=markup;
+        window.print();return;
+      }
+      selected=order;selectedLines=items;status.textContent='';
+      $('#receipt-whatsapp-phone').value=order.customer_phone||'';
+      preview.innerHTML=markup;
+      $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
+      dialog.showModal();
+      if(action==='whatsapp'&&!whatsappNumber(order.customer_phone)) $('#receipt-whatsapp-phone').focus();
+    }catch(err){
+      summary.textContent='Receipt #'+order.receipt_no+': '+err.message;
+    }
+  }
+  $('#receipts-table').addEventListener('click',e=>{
+    const button=e.target.closest('button[data-receipt-view],button[data-receipt-print],button[data-receipt-whatsapp]');
+    if(!button)return;
+    const action=button.hasAttribute('data-receipt-print')?'print':button.hasAttribute('data-receipt-whatsapp')?'whatsapp':'view';
+    const id=button.dataset.receiptPrint||button.dataset.receiptWhatsapp||button.dataset.receiptView;
+    void load(id,action);
+  });
+  search.addEventListener('input',()=>{page=0;render();});
+  channel.addEventListener('change',()=>{page=0;render();});
+  $('#receipts-prev').addEventListener('click',()=>{if(page>0){page--;render();}});
+  $('#receipts-next').addEventListener('click',()=>{page++;render();});
+  $('#receipts-refresh').addEventListener('click',()=>{invalidate();void open(true);});
+  $('#receipt-close').addEventListener('click',()=>dialog.close());
+  $('#receipt-dialog-close').addEventListener('click',()=>dialog.close());
+  $('#receipt-print').addEventListener('click',()=>{
+    if(!selected)return;
+    $('#printed-receipt').innerHTML=htmlFor(selected,selectedLines);
+    window.print();
+  });
+  // Share real WhatsApp messages by opening the customer chat. The staff member
+  // chooses Send inside WhatsApp; opening a wa.me link alone does NOT deliver it.
+  function whatsappNumber(raw){
+    const cleaned=String(raw||'').trim(),digits=cleaned.replace(/\D/g,'');
+    if(/^[6-9]\d{9}$/.test(digits))return '91'+digits;
+    if(/^91[6-9]\d{9}$/.test(digits))return digits;
+    if(/^0[6-9]\d{9}$/.test(digits))return '91'+digits.slice(1);
+    if(cleaned.startsWith('+')&&/^\d{8,15}$/.test(digits))return digits;
+    return '';
+  }
+  function whatsappLink(order,items,rawPhone){
+    const phone=whatsappNumber(rawPhone);
+    if(!phone)return null;
+    return 'https://wa.me/'+phone+'?text='+encodeURIComponent(textFor(order,items));
+  }
+  $('#receipt-whatsapp').addEventListener('click',()=>{
+    if(!selected)return;
+    const link=whatsappLink(selected,selectedLines,$('#receipt-whatsapp-phone').value);
+    if(!link){status.textContent='Enter a valid WhatsApp number.';$('#receipt-whatsapp-phone').focus();return;}
+    window.open(link,'_blank','noopener,noreferrer');
+    status.textContent='WhatsApp opened with the receipt ready. Press Send in WhatsApp to deliver it.';
+  });
+  $('#receipt-copy').addEventListener('click',async()=>{
+    if(!selected)return;
+    try{
+      await navigator.clipboard.writeText(textFor(selected,selectedLines));
+      status.textContent='Receipt text copied.';
+    }catch(err){status.textContent='Copy failed: '+err.message;}
+  });
+  window.GKReceipts=Object.freeze({open,invalidate,clear,receiptMarkup,receiptText});
+})();

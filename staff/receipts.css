@@ -1,0 +1,49 @@
+/* GoKnottiness private receipt archive. Uses shared staff design tokens. */
+.receipts-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.receipts-controls label{font-size:12px;font-weight:700;color:#355b60}
+.receipts-controls input,.receipts-controls select{width:auto;min-width:190px;max-width:300px;margin:5px 0 0;background:#fffdfa}
+.receipts-controls select{min-width:135px}
+.receipts-summary{color:#485e59;font-size:13px;font-weight:650;margin:0 0 12px}
+.receipts-table{min-width:760px}
+.receipts-table td{vertical-align:middle;line-height:1.45}
+.receipts-table td small{display:block;color:#546b65;font-size:11px;margin-top:3px;font-weight:500}
+.receipts-table td strong{font-size:13px;color:#0b3747}
+.receipts-table td.receipts-row-actions{white-space:nowrap}
+.receipts-row-actions .button{font-size:12px;padding:8px 10px;margin:2px 3px 2px 0}
+.receipts-empty{padding:20px!important;color:#495e5b;font-size:13px;font-weight:500!important}
+.receipts-pagination{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:18px}
+.receipts-pagination span{font-size:12px;color:#50635f}
+.receipt-dialog{width:min(560px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid #d6d3c7;border-radius:12px;background:#fffdf8;padding:22px;box-shadow:0 22px 70px #0b374740;color:#0b3747}
+.receipt-dialog::backdrop{background:#082f3ebf}
+.receipt-dialog-top{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid #e8dfd1;padding-bottom:10px;margin-bottom:14px}
+.receipt-dialog-top h2{font:600 25px/1.2 Georgia,serif;margin:0}
+.receipt-dialog-top button{border:0;background:transparent;font-size:25px;color:#445a53;min-height:38px;min-width:38px}
+.receipt-preview{padding:18px 16px;border:1px solid #e8dfd1;border-radius:9px;background:white;color:#152f37;font-size:13px;line-height:1.5}
+.receipt-preview h1{font-size:23px;line-height:1.2;text-align:center;letter-spacing:.03em;margin:3px 0 8px}
+.receipt-preview h2{font-size:20px;line-height:1.2;margin:16px 0 8px}
+.receipt-preview p{margin:8px 0}
+.receipt-preview table{min-width:0!important;width:100%;font-size:11px;table-layout:fixed}
+.receipt-preview td,.receipt-preview th{padding:8px 4px;font-size:11px;overflow-wrap:anywhere}
+.receipt-preview td:first-child,.receipt-preview th:first-child{width:48%}
+.receipt-preview img{max-width:100%;height:auto}
+.receipt-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.receipt-dialog-actions .button,.receipt-dialog-actions .primary{flex:1 1 auto;min-width:100px}
+.receipt-action-status{min-height:1.5em;color:#385751;font-size:12px;font-weight:650;margin:13px 0 0;line-height:1.5}
+@media(max-width:750px){.receipts-controls{width:100%}.receipts-controls label{flex:1 1 160px}.receipts-controls input,.receipts-controls select{max-width:none;width:100%}.receipts-controls .button{align-self:end}.receipts-pagination{justify-content:center}}
+@media(max-width:520px){.receipt-dialog{padding:14px}.receipt-preview{padding:13px 9px}.receipt-dialog-actions .button,.receipt-dialog-actions .primary{flex:1 1 100%}}
+@media print{.receipt-dialog{display:none!important}}
+
+/* Customer WhatsApp sharing controls. */
+.receipt-whatsapp-share{padding:13px 15px;margin-top:16px;background:#f3f8f7;border:1px solid #cbdcd9;border-radius:9px}
+.receipt-whatsapp-share>label:first-child{display:block;color:#0b3747;font-weight:800;font-size:13px}
+.receipt-whatsapp-share input[type="tel"]{width:100%;font-size:15px;margin-top:7px;background:#fff}
+
+
+.receipt-whatsapp-share>p{margin:10px 0 0;color:#475f61;font-size:11px;line-height:1.55}
+.receipt-dialog-actions button#receipt-whatsapp{background:#16653c;color:#fff;border-color:#16653c}
+
+/* Shared receipt layout for archive, POS and print. */
+.gk-receipt{font:13px/1.45 Arial,sans-serif;color:#152f37;background:#fff;max-width:100%;overflow-wrap:anywhere}.gk-receipt .receipt-brand{text-align:center;padding:4px 0 12px;border-bottom:1px solid #d5dedb}.gk-receipt .receipt-brand img{display:block;width:175px;max-width:85%;height:auto;margin:0 auto 8px}.gk-receipt .receipt-brand p,.gk-receipt .receipt-footer p{margin:3px 0;font-size:11px}.gk-receipt .receipt-brand h2{font:700 12px/1.4 Arial,sans-serif;letter-spacing:.12em;margin:12px 0 0}.gk-receipt .receipt-meta,.gk-receipt .receipt-totals{padding:10px 0}.gk-receipt .receipt-meta-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:11px}.gk-receipt .receipt-meta-row strong{text-align:right;font-weight:600}.gk-receipt .receipt-items{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}.gk-receipt .receipt-items th,.gk-receipt .receipt-items td{padding:8px 3px;border-bottom:1px solid #d5dedb;font-size:10px;text-align:right;vertical-align:top;white-space:normal;overflow-wrap:anywhere}.gk-receipt .receipt-items th{background:#f2f6f5;color:#152f37}.gk-receipt .receipt-items th:first-child,.gk-receipt .receipt-items td:first-child{width:43%;text-align:left}.gk-receipt .receipt-items th:nth-child(2){width:10%}.gk-receipt .receipt-items th:nth-child(3){width:22%}.gk-receipt .receipt-items th:nth-child(4){width:25%}.gk-receipt .receipt-items small{display:block;font-size:9px;font-weight:400;color:#52635e;margin-top:3px}.gk-receipt .receipt-grand{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #d5dedb;border-bottom:1px solid #d5dedb;padding:10px 0;margin:5px 0;font-size:13px}.gk-receipt .receipt-grand strong:last-child{font-size:20px;white-space:nowrap}.gk-receipt .receipt-footer{text-align:center;border-top:1px solid #d5dedb;padding-top:12px;font-size:11px}
+@media print{body>*:not(#printed-receipt){display:none!important}body #printed-receipt{display:block!important;position:static!important;width:100%;max-width:80mm;box-sizing:border-box;margin:0 auto;padding:3mm;color:#000;background:#fff}#printed-receipt .gk-receipt{color:#000}#printed-receipt .receipt-items tr{break-inside:avoid}#printed-receipt .receipt-totals,#printed-receipt .receipt-footer{break-inside:avoid}.receipt-dialog,#receipt-preview{display:none!important}}
+
+.gk-receipt .receipt-brand .receipt-studio-name{font:700 19px/1.25 Arial,sans-serif;letter-spacing:0;margin:0 0 6px;text-align:center;color:inherit}.gk-receipt .receipt-items th:nth-child(2){width:12%;white-space:nowrap;overflow-wrap:normal;letter-spacing:0}.gk-receipt .receipt-items th:first-child,.gk-receipt .receipt-items td:first-child{width:41%}.gk-receipt .receipt-footer p{overflow-wrap:normal}@media print{@page{margin:0}body #printed-receipt{padding:5mm 3mm}.gk-receipt .receipt-brand .receipt-studio-name{color:#000}}

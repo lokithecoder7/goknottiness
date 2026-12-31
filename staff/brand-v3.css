@@ -235,3 +235,55 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* Clarify that manufacturer's numbered categories indicate thickness, not strand count. */
 .ply-filter-label small{display:block;margin-top:3px;color:#8c806c;font-size:9px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+
+
+/* QA contrast fix: make the main POS search obvious on cream backgrounds. */
+.catalog-search-label #sku-search{
+  background:#153b48;
+  color:#fffdf6;
+  -webkit-text-fill-color:#fffdf6;
+  border:2px solid #2d5b68;
+  box-shadow:0 3px 12px rgba(11,55,71,.17);
+  font-weight:600;
+  caret-color:#f1b83a;
+  transition:background-color .15s,border-color .15s,box-shadow .15s;
+}
+.catalog-search-label #sku-search::placeholder{
+  color:#dbe9e8;
+  opacity:1;
+  font-weight:500;
+  -webkit-text-fill-color:#dbe9e8;
+}
+.catalog-search-label .catalog-search-icon{color:#f1b83a}
+.catalog-search-label #sku-search:hover{background:#1c4856;border-color:#477481}
+.catalog-search-label #sku-search:focus,
+.catalog-search-label #sku-search:focus-visible{
+  background:#123744;
+  color:#fffdf6;
+  border-color:#f1b83a;
+  box-shadow:0 0 0 4px rgba(241,184,58,.27),0 3px 12px rgba(11,55,71,.17);
+  outline:none;
+}
+.catalog-search-label #sku-search::-webkit-search-cancel-button{filter:invert(1)}
+@media(prefers-reduced-motion:reduce){
+  .catalog-search-label #sku-search{transition:none}
+}
+
+/* WCAG AA: clear POS catalog labels on ivory/cream surfaces. */
+.catalog-head p{color:#4d463a}
+.catalog-help,#catalog-section-label,#catalog-selection-hint{color:#564936}
+.stock-view:not(.active){color:#4c4337}
+.sku-details .sku-product{color:#6d501b;font-size:12px}
+.sku-details small:not(.sku-product){color:#50483c;font-size:12px}
+.sku-availability.low{color:#72500d}
+.sku-search-results .sku-photo-fallback small{color:#494134;font-size:10px}
+.product-filter span,.ply-filter span{color:inherit;opacity:1;font-weight:700;font-size:12px}
+.product-filter.active span{color:#5b4010}
+.ply-filter-label small{color:#4b453a;font-size:12px}
+.stock-view,.ply-filter{font-size:13px}
+
+/* WCAG AA: billing captions and section-step contrast. */
+#bill-units{color:#475950;font-size:12px}
+.section-step{color:#60450f;font-size:12px}
+.customer-block h4 small{color:#52483d;font-size:12px}
+.checkout-note{color:#50473d;font-size:12px}
