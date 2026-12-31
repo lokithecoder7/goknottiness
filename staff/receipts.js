@@ -96,10 +96,24 @@
     lineCache.set(order.id,rows);return rows;
   }
   // Customer receipts show only a genuine shade name and its SKU, never staff-only placeholders.
-  function receiptShadeDetail(shadeName,sku){
-    const shade=String(shadeName??'').trim(),code=String(sku??'').trim();
-    const placeholder=/^(?:shade name unverified|colou?r name not listed)$/i.test(shade);
-    return [shade&&!placeholder&&shade.toUpperCase()!==code.toUpperCase()?shade:'',code].filter(Boolean).join(' · ');
+  // Prefer verified shade names. Some yarns are identified solely by SKU.
+  // Never place catalogue placeholders or invented colours on a receipt.
+  const shadePlaceholder=/^(?:shade name unverified|colou?r name not listed|name not specified|not specified|unspecified|unknown|n\/?a|not available|tbd|pending verification)$/i;
+  const usableShade=(value,code)=>{
+    const name=String(value??'').trim();
+    return !!name&&name.toUpperCase()!==code&&!shadePlaceholder.test(name);
+  };
+  function receiptShadeName(shadeName,sku,productId){
+    const code=String(sku??'').trim().toUpperCase(),supplied=String(shadeName??'').trim();
+    if(usableShade(supplied,code))return supplied;
+    const product=window.GKCatalogue?.P?.find(p=>String(p.id)===String(productId));
+    const listed=product?.colors?.find(c=>String(c[0]??'').trim().toUpperCase()===code)?.[1];
+    if(usableShade(listed,code))return String(listed).trim();
+    return code;
+  }
+  function receiptShadeDetail(shadeName,sku,productId){
+    const code=String(sku??'').trim().toUpperCase(),name=receiptShadeName(shadeName,sku,productId);
+    return name&&name!==code?name+' · '+code:code;
   }
   function receiptMarkup({number,date,channel,name,phone,items,total,payment,warning=false}){
     const e=escapeHTML, m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -112,7 +126,7 @@
       +(warning?'<p>Review needed: saved line total differs from receipt total.</p>':'')+'</section><footer class="receipt-footer"><strong>Thank you for shopping with us!</strong><p>Happy crafting!</p><p>Instagram: @goknottiness</p><p>WhatsApp: +91 85480 91019</p></footer></article>';
   }
   function receiptData(order,items){
-    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:l.manual?l.item_name:(products.get(l.product_id)||'Product'),detail:l.manual?'':receiptShadeDetail(l.shade_name,l.sku),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
+    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:l.manual?l.item_name:(products.get(l.product_id)||'Product'),detail:l.manual?'':receiptShadeDetail(l.shade_name,l.sku,l.product_id),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
   }
   function receiptText({number,date,channel,name,phone,items,total,payment,warning=false}){
     const m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -189,5 +203,5 @@
       status.textContent='Receipt text copied.';
     }catch(err){status.textContent='Copy failed: '+err.message;}
   });
-  window.GKReceipts=Object.freeze({open,invalidate,clear,receiptShadeDetail,receiptMarkup,receiptText});
+  window.GKReceipts=Object.freeze({open,invalidate,clear,receiptShadeName,receiptShadeDetail,receiptMarkup,receiptText});
 })();

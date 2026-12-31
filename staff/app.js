@@ -15,14 +15,8 @@ function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(cons
 const available=s=>s.reviewed?Math.max(0,s.on_hand-s.reserved):0;
 const product=s=>products.find(p=>p.id===s.product_id)||{name:'Yarn',mrp_inr:0};
 // Prefer a stored shade name, then the verified manufacturer catalogue, then the SKU.
-const catalogueShadeNames=new Map((window.GKCatalogue?.P||[]).flatMap(p=>
- (p.colors||[]).map(([sku,name])=>[p.id+'|'+String(sku).trim().toUpperCase(),name])
-));
-const shadeDisplayName=s=>{
- const supplied=String(s.shade_name||'').trim(),sku=String(s.sku||'').trim();
- if(supplied&&supplied.toUpperCase()!==sku.toUpperCase())return supplied;
- return catalogueShadeNames.get(s.product_id+'|'+sku.toUpperCase())||'Shade name unverified';
-};
+// A single label resolver is shared by catalogue, POS and receipt history.
+const shadeDisplayName=s=>window.GKReceipts.receiptShadeName(s.shade_name,s.sku,s.product_id);
 const fullName=s=>product(s).name+' · '+shadeDisplayName(s);
 // Ply metadata comes from the shared yarn catalogue, not from SKU prefixes
 // or an inferred hook size. Never show or infer classifications that are unverified.
@@ -528,7 +522,7 @@ $('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
 function posReceiptData(data,items,name,phone,method,manualItems=[]){
- const tracked=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:window.GKReceipts.receiptShadeDetail(s?shadeDisplayName(s):'',l.sku),qty:Number(l.qty),rate:Number(p.mrp_inr)};});
+ const tracked=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:window.GKReceipts.receiptShadeDetail(s?.shade_name||'',l.sku,s?.product_id),qty:Number(l.qty),rate:Number(p.mrp_inr)};});
  const manual=manualItems.map(l=>({name:l.name,detail:'',qty:Number(l.qty),rate:Number(l.price)}));
  return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:[...tracked,...manual],total:data.total_inr,payment:String(method).toUpperCase()};
 }
