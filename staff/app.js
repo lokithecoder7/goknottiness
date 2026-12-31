@@ -15,23 +15,17 @@ function tab(name){for(const id of views)$('#tab-'+id).hidden=id!==name;for(cons
 const available=s=>s.reviewed?Math.max(0,s.on_hand-s.reserved):0;
 const product=s=>products.find(p=>p.id===s.product_id)||{name:'Yarn',mrp_inr:0};
 // Prefer a stored shade name, then the verified manufacturer catalogue, then the SKU.
-const catalogueShadeNames=new Map((window.GKCatalogue?.P||[]).flatMap(p=>
- (p.colors||[]).map(([sku,name])=>[p.id+'|'+String(sku).trim().toUpperCase(),name])
-));
-const shadeDisplayName=s=>{
- const supplied=String(s.shade_name||'').trim(),sku=String(s.sku||'').trim();
- if(supplied&&supplied.toUpperCase()!==sku.toUpperCase())return supplied;
- return catalogueShadeNames.get(s.product_id+'|'+sku.toUpperCase())||'Shade name unverified';
-};
+// Use the receipt's verified shade resolver across all POS surfaces.
+const shadeDisplayName=s=>window.GKReceipts.receiptShadeName(s.shade_name,s.sku,s.product_id);
 const fullName=s=>product(s).name+' · '+shadeDisplayName(s);
 // Ply metadata comes from the shared yarn catalogue, not from SKU prefixes
-// or an inferred hook size. Missing specifications remain "Not specified".
+// or an inferred hook size. Missing classifications are hidden, not invented.
 const plyByProductName=new Map((window.GKCatalogue?.P||[]).map(p=>{
  const raw=typeof p.weight==='string'?p.weight.trim():'';
  const manufacturerClass=/^[1-7]\s+(?:Super Fine|Fine|Light|Medium|Bulky|Super Bulky|Jumbo)$/i.test(raw);
- return [p.name.trim().toLowerCase(),manufacturerClass?raw:'Not specified'];
+ return [p.name.trim().toLowerCase(),manufacturerClass?raw:null];
 }));
-const plyFor=s=>plyByProductName.get(product(s).name.trim().toLowerCase())||'Not specified';
+const plyFor=s=>plyByProductName.get(product(s).name.trim().toLowerCase())||null;
 function renderMetrics(){
  $('#metric-units').textContent=stock.reduce((total,s)=>total+available(s),0).toLocaleString('en-IN');
  $('#metric-shades').textContent=stock.filter(s=>available(s)>0).length;
@@ -66,18 +60,17 @@ function renderPlyFilters(){
  const eligible=stock.filter(s=>product(s).active!==false&&matchesStockView(s)&&(selectedProduct==='all'||String(s.product_id)===selectedProduct));
  const counts=new Map();
  for(const s of eligible){
-  const ply=plyFor(s);counts.set(ply,(counts.get(ply)||0)+1);
+  const ply=plyFor(s);if(ply)counts.set(ply,(counts.get(ply)||0)+1);
  }
- const values=[...counts.keys()].sort((a,b)=>{
-  if(a==='Not specified')return 1;
-  if(b==='Not specified')return -1;
-  return parseInt(a,10)-parseInt(b,10);
- });
+ const values=[...counts.keys()].sort((a,b)=>parseInt(a,10)-parseInt(b,10));
+ const section=document.querySelector('.ply-filter-section');
+ if(section)section.hidden=values.length===0;
  // A single yarn with one weight needs only its applicable weight, not an
  // additional "All weights" button. Keep the complete filter for All yarns
  // and for any product with multiple applicable weights.
  const singleWeight=selectedProduct!=='all'&&values.length===1;
- if(singleWeight)selectedPly=values[0];
+ if(!values.length)selectedPly='all';
+ else if(singleWeight)selectedPly=values[0];
  else if(selectedPly!=='all'&&!counts.has(selectedPly))selectedPly='all';
  const chip=(value,label,count)=>'<button type="button" class="ply-filter'+(selectedPly===value?' active':'')+'" data-ply-filter="'+esc(value)+'" aria-pressed="'+(selectedPly===value)+'">'+esc(label)+' <span>'+count+'</span></button>';
  $('#ply-filters').innerHTML=(singleWeight?'':chip('all','All weights',eligible.length))+values.map(value=>chip(value,value,counts.get(value))).join('');
@@ -102,7 +95,7 @@ function renderSearch(){
   const label=esc(p.name+' '+(shadeDisplayName(s)));
   return '<div class="sku-result'+(isOut?' is-unavailable':'')+(inCartQty?' is-in-cart':'')+'" data-catalog-card="'+sku+'" role="group" aria-label="'+label+'">'
    +'<span class="sku-image-frame">'+shadePhotoMarkup(s,p)+'</span>'
-   +'<div class="sku-details"><small class="sku-product">'+name+' · '+esc(plyFor(s))+'</small><strong>'+shade+'</strong>'+(shade===sku?'':'<small>'+sku+'</small>')
+   +'<div class="sku-details"><small class="sku-product">'+name+(plyFor(s)?' · '+esc(plyFor(s)):'')+'</small><strong>'+shade+'</strong>'+(shade===sku?'':'<small>'+sku+'</small>')
    +'<span class="sku-availability'+(low&&!isOut?' low':'')+(isOut?' unavailable':'')+'">'+esc(status)+'</span></div>'
    +'<div class="sku-side"><strong class="sku-card-price">'+fmt(p.mrp_inr)+'</strong>'
    +'<div class="catalog-stepper" role="group" aria-label="Quantity in bill for '+label+'">'
@@ -472,7 +465,7 @@ $('#sale-success-whatsapp').addEventListener('click',async()=>{
 $('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
-function posReceiptData(data,items,name,phone,method){return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()};}
+function posReceiptData(data,items,name,phone,method){return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:window.GKReceipts.receiptShadeDetail(s?.shade_name||'',l.sku,s?.product_id),qty:Number(l.qty),rate:Number(p.mrp_inr)};}),total:data.total_inr,payment:String(method).toUpperCase()};}
 function renderReceipt(data,items,name,phone,method){return window.GKReceipts.receiptMarkup(posReceiptData(data,items,name,phone,method));}
 $('#stock-table').addEventListener('click',e=>{
  const b=e.target.closest('[data-adjust]');if(!b||role==='cashier')return;
