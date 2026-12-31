@@ -6,7 +6,7 @@
 begin;
 insert into public.gk_products(id,name,mrp_inr,active) values
 (0,'Desire',110,true),
-(1,'Olivia',103,true),
+(1,'Olivia',110,true),
 (2,'Cotton Delight',135,true),
 (3,'Cotton Candy',125,true),
 (4,'Picnic (50 g)',80,true),
