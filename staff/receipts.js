@@ -1,8 +1,8 @@
-/* GoKnottiness private receipt archive.
+/* GoKnottiness private POS receipt archive.
  * All data is fetched through the existing authenticated, RLS-protected staff client.
  * Old bills use saved line prices, not today's product selling prices.
  * WhatsApp sharing opens the customer's chat on explicit staff action.
- * WhatsApp sharing is a user-initiated chat handoff, not automatic delivery.
+ * WhatsApp sharing opens the customer chat and requires a person to press Send.
  */
 (() => {
   'use strict';
@@ -82,18 +82,22 @@
   }
   async function linesFor(order){
     if(lineCache.has(order.id))return lineCache.get(order.id);
-    const rows=await I.table('gk_order_lines','order_id,sku,product_id,shade_name,quantity,unit_mrp_inr',
-      'order_id=eq.'+encodeURIComponent(order.id)+'&order=id.asc');
+    const [tracked,manual]=await Promise.all([
+      I.table('gk_order_lines','order_id,sku,product_id,shade_name,quantity,unit_mrp_inr',
+        'order_id=eq.'+encodeURIComponent(order.id)+'&order=id.asc'),
+      I.table('gk_pos_manual_lines','order_id,line_index,item_name,quantity,unit_price_inr',
+        'order_id=eq.'+encodeURIComponent(order.id)+'&order=line_index.asc')
+    ]);
+    const rows=[...tracked,...manual.map(l=>({
+      manual:true,sku:'',product_id:null,item_name:l.item_name,
+      quantity:l.quantity,unit_mrp_inr:l.unit_price_inr
+    }))];
     if(!rows.length)throw Error('This bill has no saved line items and cannot be reconstructed');
     lineCache.set(order.id,rows);return rows;
   }
-  function itemName(l){
-    const product=products.get(l.product_id)||'Product';
-    const shade=String(l.shade_name||'').trim();
-    return product+(shade&&shade.toUpperCase()!==l.sku.toUpperCase()?' · '+shade:'');
-  }
-  // Only verified colour names are shown. For manufacturer code-only shades,
-  // show the exact SKU rather than an invented name or a warning placeholder.
+  // Customer receipts show only a genuine shade name and its SKU, never staff-only placeholders.
+  // Prefer verified shade names. Some yarns are identified solely by SKU.
+  // Never place catalogue placeholders or invented colours on a receipt.
   const shadePlaceholder=/^(?:shade name unverified|colou?r name not listed|name not specified|not specified|unspecified|unknown|n\/?a|not available|tbd|pending verification)$/i;
   const usableShade=(value,code)=>{
     const name=String(value??'').trim();
@@ -116,18 +120,18 @@
     const meta=(label,value)=>'<div class="receipt-meta-row"><span>'+label+'</span><strong>'+e(value||'—')+'</strong></div>';
     return '<article class="gk-receipt"><header class="receipt-brand"><h1 class="receipt-studio-name">GoKnottiness</h1><p>GK Yarn Studio</p><p>Electronic City Phase 1, Bengaluru</p><h2>SALES RECEIPT</h2></header>'
       +'<section class="receipt-meta">'+meta('Receipt no.','#'+number)+meta('Date',date)+meta('Channel',channel)+meta('Customer',name)+meta('Mobile',phone)+'</section>'
-      +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">MRP</th><th scope="col">Amount</th></tr></thead><tbody>'
-      +items.map(l=>'<tr><td><strong>'+e(l.name)+'</strong><small>'+e(l.detail)+'</small></td><td>'+e(l.qty)+'</td><td>'+m(l.rate)+'</td><td>'+m(l.qty*l.rate)+'</td></tr>').join('')
+      +'<table class="receipt-items"><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead><tbody>'
+      +items.map(l=>'<tr><td><strong>'+e(l.name)+'</strong>'+(l.detail?'<small>'+e(l.detail)+'</small>':'')+'</td><td>'+e(l.qty)+'</td><td>'+m(l.rate)+'</td><td>'+m(l.qty*l.rate)+'</td></tr>').join('')
       +'</tbody></table><section class="receipt-totals">'+meta('Total quantity',items.reduce((s,l)=>s+Number(l.qty),0))+'<div class="receipt-grand"><strong>Grand total</strong><strong>'+m(total)+'</strong></div>'+meta('Payment method',payment)
       +(warning?'<p>Review needed: saved line total differs from receipt total.</p>':'')+'</section><footer class="receipt-footer"><strong>Thank you for shopping with us!</strong><p>Happy crafting!</p><p>Instagram: @goknottiness</p><p>WhatsApp: +91 85480 91019</p></footer></article>';
   }
   function receiptData(order,items){
-    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:products.get(l.product_id)||'Product',detail:receiptShadeDetail(l.shade_name,l.sku,l.product_id),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
+    return {number:order.receipt_no,date:localDate(order.completed_at||order.created_at),channel:displayChannel(order),name:order.customer_name,phone:order.customer_phone,items:items.map(l=>({name:l.manual?l.item_name:(products.get(l.product_id)||'Product'),detail:l.manual?'':receiptShadeDetail(l.shade_name,l.sku,l.product_id),qty:Number(l.quantity),rate:Number(l.unit_mrp_inr)})),total:order.total_inr,payment:String(order.payment_method||'—').toUpperCase(),warning:Math.abs(items.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_mrp_inr),0)-Number(order.total_inr))>0.005};
   }
   function receiptText({number,date,channel,name,phone,items,total,payment,warning=false}){
     const m=v=>'₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
     const rule='──────────────────';
-    return ['*GoKnottiness*','GK Yarn Studio','Electronic City Phase 1, Bengaluru','','*SALES RECEIPT*',rule,'Receipt no.: #'+number,'Date: '+date,'Channel: '+channel,'Customer: '+name,'Mobile: '+phone,rule,'*Purchased items*','',items.map(l=>[l.name,l.detail,l.qty+' × '+m(l.rate)+' = '+m(l.qty*l.rate)].join('\n')).join('\n\n'),rule,'Total quantity: '+items.reduce((s,l)=>s+Number(l.qty),0),'*Grand total: '+m(total)+'*','Payment method: '+payment,...(warning?['Review needed: saved line total differs from receipt total.']:[]),rule,'Thank you for shopping with us!','Happy crafting!','Instagram: @goknottiness','WhatsApp: +91 85480 91019'].join('\n');
+    return ['*GoKnottiness*','GK Yarn Studio','Electronic City Phase 1, Bengaluru','','*SALES RECEIPT*',rule,'Receipt no.: #'+number,'Date: '+date,'Channel: '+channel,'Customer: '+name,'Mobile: '+phone,rule,'*Purchased items*','',items.map(l=>[l.name,l.detail,l.qty+' × '+m(l.rate)+' = '+m(l.qty*l.rate)].filter(Boolean).join('\n')).join('\n\n'),rule,'Total quantity: '+items.reduce((s,l)=>s+Number(l.qty),0),'*Grand total: '+m(total)+'*','Payment method: '+payment,...(warning?['Review needed: saved line total differs from receipt total.']:[]),rule,'Thank you for shopping with us!','Happy crafting!','Instagram: @goknottiness','WhatsApp: +91 85480 91019'].join('\n');
   }
   function htmlFor(order,items){return receiptMarkup(receiptData(order,items));}
   function textFor(order,items){return receiptText(receiptData(order,items));}

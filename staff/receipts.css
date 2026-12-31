@@ -1,4 +1,4 @@
-/* GoKnottiness private receipt archive. Uses shared staff design tokens. */
+/* GoKnottiness staff receipt archive. Uses shared staff design tokens. */
 .receipts-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .receipts-controls label{font-size:12px;font-weight:700;color:#355b60}
 .receipts-controls input,.receipts-controls select{width:auto;min-width:190px;max-width:300px;margin:5px 0 0;background:#fffdfa}

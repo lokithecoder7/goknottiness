@@ -1,0 +1,20 @@
+/* Development POS manual items: no inventory semantics or inferred stock. */
+.manual-entry{margin:19px 0 0;border:1px solid rgba(11,55,71,.18);border-radius:14px;background:#fff;overflow:hidden}
+.manual-entry>summary{padding:15px 16px;cursor:pointer;font-weight:800;color:#0b3747;list-style-position:inside}
+.manual-entry>summary small{display:block;font-size:11px;font-weight:500;margin:4px 0 0 23px;color:#60727a}
+.manual-entry[open]>summary{border-bottom:1px solid #e5e9e8}
+.manual-entry-body{padding:15px;display:grid;gap:13px}
+.manual-entry label{display:grid;gap:6px;color:#224651;font-size:12px;font-weight:700}
+.manual-entry input,.manual-entry select{width:100%;min-width:0;border:1px solid #b6c9c9;border-radius:9px;padding:11px 12px;font:inherit;font-size:14px;color:#0b3747;background:#fff}
+.manual-entry input:focus-visible,.manual-entry select:focus-visible,.manual-preset:focus-visible{outline:3px solid #dba946;outline-offset:2px}
+.price-book-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:7px;max-height:215px;overflow:auto}
+.manual-preset{display:flex;flex-direction:column;gap:4px;text-align:left;background:#f5f7f5;border:1px solid #dce7e6;border-radius:9px;padding:10px;cursor:pointer;color:#0b3747;font:inherit;font-size:12px}
+.manual-preset:hover{background:#eaf3ef;border-color:#8cadab}
+.manual-preset small{color:#566e72;font-size:11px}
+.manual-entry form{display:grid;gap:12px}
+.manual-form-row{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:9px}
+.manual-add-button{justify-self:start}
+.manual-disclaimer{margin:0;font-size:11px;color:#64777b;line-height:1.5}
+.manual-bill-line{border-left:3px solid #b88735}
+.manual-bill-line .bill-line-details>small:first-child{color:#996318}
+@media(max-width:560px){.manual-form-row{grid-template-columns:1fr 1fr}.manual-form-row label:last-child{grid-column:span 2}.manual-add-button{width:100%}}
