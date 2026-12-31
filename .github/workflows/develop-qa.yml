@@ -21,7 +21,9 @@ jobs:
         with:
           node-version: '22'
       - name: Run dependency-free QA
-        run: node scripts/qa-static.cjs
+        run: |
+          node scripts/qa-static.cjs
+          node scripts/qa-receipts.cjs
 
   browser-accessibility:
     name: Mobile, desktop and WCAG accessibility (local build)

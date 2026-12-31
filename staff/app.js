@@ -527,8 +527,8 @@ $('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
 function posReceiptData(data,items,name,phone,method,manualItems=[]){
- const tracked=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:[s?shadeDisplayName(s):'',l.sku].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · '),qty:Number(l.qty),rate:Number(p.mrp_inr)};});
- const manual=manualItems.map(l=>({name:l.name,detail:'Manual item · '+l.unit+' · No stock deduction',qty:Number(l.qty),rate:Number(l.price)}));
+ const tracked=items.map(l=>{const s=stock.find(x=>x.sku===l.sku),p=s?product(s):{name:'Yarn',mrp_inr:0};return {name:p.name,detail:window.GKReceipts.receiptShadeDetail(s?shadeDisplayName(s):'',l.sku),qty:Number(l.qty),rate:Number(p.mrp_inr)};});
+ const manual=manualItems.map(l=>({name:l.name,detail:'',qty:Number(l.qty),rate:Number(l.price)}));
  return {number:data.receipt_no,date:data.receiptDisplayDate||new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}),channel:'In-store',name,phone,items:[...tracked,...manual],total:data.total_inr,payment:String(method).toUpperCase()};
 }
 function renderReceipt(data,items,name,phone,method,manualItems=[]){return window.GKReceipts.receiptMarkup(posReceiptData(data,items,name,phone,method,manualItems));}
