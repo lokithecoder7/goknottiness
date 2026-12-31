@@ -12,6 +12,10 @@ ErrorDocument 503 /maintenance.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{REQUEST_URI} !^/maintenance\.html$ [NC]
+  # Let PIN-protected staff billing work during maintenance.
+  RewriteCond %{REQUEST_URI} !^/staff(/|$) [NC]
+  # Staff needs the public image, stylesheet, and JavaScript assets.
+  RewriteCond %{REQUEST_URI} !^/assets/ [NC]
   RewriteCond %{REQUEST_URI} !^/assets/goknottiness-mark\.webp$ [NC]
   RewriteCond %{REQUEST_URI} !^/assets/goknottiness-wordmark\.png$ [NC]
   RewriteCond %{REQUEST_URI} !^/assets/gk-icon-192\.png$ [NC]
