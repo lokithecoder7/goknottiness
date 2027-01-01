@@ -6,6 +6,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import { PDFDocument, PageSizes, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import { GK_BRAND_ICON_B64 } from "./brand-icon.ts";
 
 const ALLOWED_ORIGINS=new Set(["https://dev.goknottiness.com"]);
 const LIVE_DELIVERY=false; // Development is a strict no-send environment.
@@ -99,6 +100,8 @@ async function buildPdf(order:SavedOrder,items:PurchasedItem[]):Promise<Uint8Arr
   pdf.setTitle("GoKnottiness Sales Receipt #"+order.receipt_no);
   pdf.setAuthor("GoKnottiness - GK Yarn Studio");
   pdf.setSubject("Customer receipt");
+  // Embed the existing official GK logo mark (not a generic icon).
+  const brandIcon=await pdf.embedPng(Uint8Array.from(atob(GK_BRAND_ICON_B64),c=>c.charCodeAt(0)));
   const normal=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const dark=rgb(0.043,0.216,0.278),gold=rgb(0.71,0.51,0.24),grey=rgb(0.34,0.40,0.42),white=rgb(1,1,1);
@@ -111,6 +114,7 @@ async function buildPdf(order:SavedOrder,items:PurchasedItem[]):Promise<Uint8Arr
   function firstPage(){
     page.drawRectangle({x:0,y:H-149,width:W,height:149,color:dark});
     page.drawRectangle({x:margin,y:H-153,width:58,height:4,color:gold});
+    page.drawImage(brandIcon,{x:W-145,y:H-129,width:89,height:89});
     page.drawText("GoKnottiness",{x:margin,y:H-63,size:27,font:bold,color:white});
     page.drawText("GK Yarn Studio",{x:margin,y:H-88,size:11,font:normal,color:white});
     page.drawText("Electronic City Phase 1, Bengaluru",{x:margin,y:H-109,size:10,font:normal,color:white});
