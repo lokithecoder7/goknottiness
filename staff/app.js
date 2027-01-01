@@ -3,10 +3,9 @@
 const I=window.GKInventory;const $=s=>document.querySelector(s);
 const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stock=[],products=[],orders=[],lines=[],history=[],deliveryAddresses=[],priceBook=[],manualBill=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastWhatsAppUrl='',pendingReview=null;
+let stock=[],products=[],orders=[],lines=[],history=[],deliveryAddresses=[],priceBook=[],manualBill=[],role='cashier',bill=[],billId=crypto.randomUUID(),busy=false,timer=null,stockPage=0,selectedProduct='all',selectedPly='all',stockView='available',catalogLimit=36,lastReceipt='',lastSavedOrderId='',lastReceiptNo='',pdfBusy=false,pendingReview=null;
 const stockPageSize=50;
-const devWhatsappSimulation=false; // Explicit staff consent enables real WhatsApp chat sharing in development.
-let lastTestWhatsAppReceipt='';
+// PDF receipt delivery runs on the server; no customer WhatsApp URL is opened.
 const views=['bill','stock','orders','receipts','history'];
 function toast(message){const e=$('#toast');e.textContent=message;e.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('visible'),3600)}
 function setStatus(text){$('#sync-status').textContent=text}
@@ -269,7 +268,7 @@ $('#login-form').addEventListener('submit',async e=>{
  try{await I.signInPin(pin);$('#staff-passcode').value='';await enter();}
  catch(err){$('#staff-passcode').value='';$('#login-error').textContent=err.message}finally{btn.disabled=false}
 });
-$('#logout').addEventListener('click',()=>{I.signOut();window.GKReceipts?.clear();stock=[];bill=[];manualBill=[];priceBook=[];lastReceipt='';lastWhatsAppUrl='';lastTestWhatsAppReceipt='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
+$('#logout').addEventListener('click',()=>{I.signOut();window.GKReceipts?.clear();stock=[];bill=[];manualBill=[];priceBook=[];lastReceipt='';lastSavedOrderId='';lastReceiptNo='';pendingReview=null;$('#sale-success').hidden=true;$('#printed-receipt').innerHTML='';$('#reprint-receipt').hidden=true;$('#reshare-whatsapp').hidden=true;show('login')});
 $('#refresh').addEventListener('click',refresh);
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
 $('#sku-search').addEventListener('input',()=>{catalogLimit=36;renderSearch()});
@@ -453,21 +452,15 @@ function whatsappNumber(input){
  if(raw.startsWith('+')&&/^\d{8,15}$/.test(n))return n;
  return '';
 }
-function whatsappReceipt(data,sale){
- return window.GKReceipts.receiptText(posReceiptData(data,sale.items,sale.name,sale.phone,sale.method,sale.manualItems));
-}
 $('#sale-review-confirm').addEventListener('click',async()=>{
  if(!pendingReview||busy||(pendingReview.whatsappConsent&&!whatsappNumber(pendingReview.phone)))return;
  const sale=pendingReview;pendingReview=null;reviewDialog.close();
- // Open synchronously to preserve the browser user gesture; navigate only after saving.
- const waWindow=sale.whatsappConsent?window.open('about:blank','_blank'):null;
- if(waWindow)waWindow.opener=null;
+ // No WhatsApp Web window is opened. Saving and sending are separate operations.
  busy=true;renderBill();
  let data;
  try{
   data=await I.rpc('gk_checkout_pos_v2',{p_name:sale.name,p_phone:sale.phone,p_method:sale.method,p_lines:sale.items,p_manual_lines:sale.manualItems,p_request_id:sale.requestId});
  }catch(err){
-  if(waWindow&&!waWindow.closed)waWindow.close();
   // Keep the request ID and basket intact. A network failure can happen after a database commit.
   $('#bill-error').textContent='Could not confirm sale: '+err.message+'. Check recent bills before retrying; the same bill reference will be used.';
   toast('Sale status uncertain. Refresh/check bills before retrying.');
@@ -476,49 +469,50 @@ $('#sale-review-confirm').addEventListener('click',async()=>{
  data.receiptDisplayDate=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
  lastReceipt=renderReceipt(data,sale.items,sale.name,sale.phone,sale.method,sale.manualItems);
  $('#printed-receipt').innerHTML=lastReceipt;$('#reprint-receipt').hidden=false;
- // Real sharing is authorized by the staff checkbox.
- lastTestWhatsAppReceipt=devWhatsappSimulation?whatsappReceipt(data,sale):'';
- const waNumber=whatsappNumber(sale.phone);
- lastWhatsAppUrl=waNumber?'https://wa.me/'+waNumber+'?text='+encodeURIComponent(whatsappReceipt(data,sale)):'';
- $('#sale-success-whatsapp').disabled=devWhatsappSimulation?!lastTestWhatsAppReceipt:!lastWhatsAppUrl;
- $('#sale-success-whatsapp').textContent=devWhatsappSimulation?'Copy test receipt':(lastWhatsAppUrl?'Send via WhatsApp':'WhatsApp number unavailable');
- $('#reshare-whatsapp').hidden=devWhatsappSimulation||!lastWhatsAppUrl;
+ lastSavedOrderId=data.order_id;lastReceiptNo=data.receipt_no;
+ $('#sale-success-whatsapp').disabled=!lastSavedOrderId;
+ $('#sale-success-whatsapp').textContent='Send PDF to WhatsApp';
+ $('#sale-success-download').disabled=!lastSavedOrderId;
+ $('#reshare-whatsapp').hidden=!lastSavedOrderId;
  $('#sale-success-title').textContent='Bill #'+data.receipt_no+' saved successfully';
  $('#sale-success-details').textContent=fmt(data.total_inr??sale.total)+' · '+sale.method.toUpperCase()+' payment · '+(sale.items.length?'Tracked inventory updated':'Manual items do not change stock');
  $('#sale-success').hidden=false;
  const delivery=$('#sale-success-delivery');
  delivery.dataset.status='';
- delivery.textContent=sale.whatsappConsent?'Opening customer WhatsApp…':'Bill saved. WhatsApp not requested.';
+ delivery.textContent=sale.whatsappConsent?'Preparing PDF delivery…':'Bill saved. PDF available to download.';
  bill=[];manualBill=[];billId=crypto.randomUUID();$('#customer-name').value='';$('#customer-phone').value='';$('#sku-search').value='';
  $('#whatsapp-receipt-consent').checked=false;
  $('#bill-error').textContent='';
  busy=false;renderBill();
  if(sale.whatsappConsent){
-  if(waWindow&&!waWindow.closed&&lastWhatsAppUrl){
-   waWindow.location.replace(lastWhatsAppUrl);
-   delivery.textContent='Customer WhatsApp opened with receipt ready. Press Send in WhatsApp to deliver it.';
-  }else{
-   if(waWindow&&!waWindow.closed)waWindow.close();
-   delivery.textContent='Bill saved. WhatsApp could not open automatically; use Send via WhatsApp.';
-  }
+  try{
+   const result=await I.sendReceiptPdf(data.order_id);
+   delivery.textContent=result.message||'PDF delivery request processed.';
+   delivery.dataset.status=result.status||'';
+  }catch(err){delivery.textContent='Bill saved; PDF WhatsApp send failed: '+err.message;delivery.dataset.status='error'}
  }
  try{await refresh()}catch(err){toast('Bill saved, but stock refresh failed: '+err.message)}
- toast('Bill saved successfully. '+(sale.whatsappConsent?'WhatsApp status shown above.':'Print or manually share a receipt.'));
+ toast('Bill saved. '+(sale.whatsappConsent?'PDF delivery status shown above.':'Download PDF or print the receipt.'));
 });
 $('#sale-success-print').addEventListener('click',()=>{if(lastReceipt){$('#printed-receipt').innerHTML=lastReceipt;window.print()}});
-$('#sale-success-whatsapp').addEventListener('click',async()=>{
- if(devWhatsappSimulation){
-  if(!lastTestWhatsAppReceipt)return;
-  try{
-   await navigator.clipboard.writeText(lastTestWhatsAppReceipt);
-   toast('Test receipt copied. No WhatsApp message was sent.');
-  }catch(_){toast('Could not copy test receipt. The printed receipt is still available.')}
-  return;
- }
- if(!lastWhatsAppUrl)return;
- window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer');
+async function sendLastPdf(){
+ if(pdfBusy||!lastSavedOrderId)return;
+ if(!confirm('Send this receipt PDF to the customer phone saved on the bill? Confirm customer consent before sending.'))return;
+ pdfBusy=true;$('#sale-success-whatsapp').disabled=true;
+ const status=$('#sale-success-delivery');status.textContent='Submitting PDF receipt…';status.dataset.status='';
+ try{const result=await I.sendReceiptPdf(lastSavedOrderId);status.textContent=result.message||'PDF send checked';status.dataset.status=result.status||'';}
+ catch(err){status.textContent='PDF could not be sent: '+err.message;status.dataset.status='error'}
+ finally{pdfBusy=false;$('#sale-success-whatsapp').disabled=false}
+}
+$('#sale-success-whatsapp').addEventListener('click',sendLastPdf);
+$('#reshare-whatsapp').addEventListener('click',sendLastPdf);
+$('#sale-success-download').addEventListener('click',async()=>{
+ if(!lastSavedOrderId)return;
+ const button=$('#sale-success-download');button.disabled=true;
+ try{await I.downloadReceiptPdf(lastSavedOrderId,lastReceiptNo);toast('PDF receipt downloaded.')}
+ catch(err){toast('PDF download failed: '+err.message)}
+ finally{button.disabled=false}
 });
-$('#reshare-whatsapp').addEventListener('click',()=>{if(!devWhatsappSimulation&&lastWhatsAppUrl)window.open(lastWhatsAppUrl,'_blank','noopener,noreferrer')});
 $('#sale-success-dismiss').addEventListener('click',()=>$('#sale-success').hidden=true);
 
 function posReceiptData(data,items,name,phone,method,manualItems=[]){

@@ -101,6 +101,48 @@
     if(!response.ok)throw Error(messageFromError(data,response.status));
     return data;
   }
+  // Generate or directly send the SAVED PDF bill from the secure Edge Function.
+  // Only the UUID is transmitted; prices and recipient are read from the database.
+  async function receiptPdfRequest(orderId,action,consent=false){
+    if(!await ensureSession())throw Error('Staff session expired. Sign in again.');
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(orderId||'')))
+      throw Error('Invalid receipt reference.');
+    let response;
+    try{
+      response=await fetch(url+'/functions/v1/gk-pos-receipt-pdf',{
+        method:'POST',
+        headers:{apikey:key,Authorization:'Bearer '+staffSession.access_token,'Content-Type':'application/json'},
+        body:JSON.stringify({order_id:orderId,action,customer_opt_in:consent===true}),
+        cache:'no-store'
+      });
+    }catch(_){throw Error('PDF receipt service is unreachable. Bill data remains saved.')}
+    if(action==='download'&&response.ok){
+      const blob=await response.blob();
+      if(blob.type!=='application/pdf'||blob.size<100)throw Error('Receipt service did not return a valid PDF.');
+      const magic=await blob.slice(0,5).text();
+      if(magic!=='%PDF-')throw Error('Downloaded file is not a PDF.');
+      return blob;
+    }
+    const raw=await response.text();let data;
+    try{data=JSON.parse(raw)}catch{data={message:raw||'Receipt request failed.'}}
+    if(!response.ok)throw Error(messageFromError(data,response.status));
+    return data;
+  }
+  async function downloadReceiptPdf(orderId,number){
+    const blob=await receiptPdfRequest(orderId,'download');
+    const objectUrl=URL.createObjectURL(blob),anchor=document.createElement('a');
+    const safeNumber=String(number||'receipt').replace(/[^0-9]/g,'');
+    anchor.href=objectUrl;
+    anchor.download='GoKnottiness-Receipt-'+(safeNumber||'bill')+'.pdf';
+    document.body.appendChild(anchor);anchor.click();anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    return true;
+  }
+  async function sendReceiptPdf(orderId){
+    // Authorizes one explicit staff action. The server checks customer phone
+    // and consent again; success only means Meta accepted, not delivered.
+    return receiptPdfRequest(orderId,'send',true);
+  }
   // Guest checkout is validated and saved atomically in the DEV database.
   async function placeOnlineGuest(name,phone,address,lines,requestId){
     if(!/^[6-9]\d{9}$/.test(String(phone||'')))throw Error('Enter a valid 10-digit mobile number');
@@ -119,5 +161,5 @@
   async function phonePeStatus(orderId,phone){
     return request('/functions/v1/gk-phonepe-payments',{method:'POST',body:{action:'status',order_id:orderId,phone}});
   }
-  window.GKInventory=Object.freeze({configured,available,placeOnline,placeOnlineGuest,phonePeConfig,phonePeCreate,phonePeStatus,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,get userId(){return staffSession?.user_id||null}});
+  window.GKInventory=Object.freeze({configured,available,placeOnline,placeOnlineGuest,phonePeConfig,phonePeCreate,phonePeStatus,signInPin,signOut,ensureSession,table,tableAll,rpc,sendPosReceipt,downloadReceiptPdf,sendReceiptPdf,get userId(){return staffSession?.user_id||null}});
 })();

@@ -1,8 +1,8 @@
 /* GoKnottiness DEV receipt archive.
  * All data is fetched through the existing authenticated, RLS-protected staff client.
  * Old bills use saved line prices, not today's product selling prices.
- * WhatsApp sharing opens the customer's chat on explicit staff action.
- * No automated WhatsApp API delivery is claimed in development.
+ * PDF is generated from a saved bill by the authenticated Edge Function.
+ * Dev simulates WhatsApp delivery without contacting customers.
  */
 (() => {
   'use strict';
@@ -41,7 +41,8 @@
         +'<td class="receipts-row-actions">'
         +'<button type="button" class="button" data-receipt-view="'+id+'">View</button>'
         +'<button type="button" class="button" data-receipt-print="'+id+'">Print receipt</button>'
-        +'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send to WhatsApp</button></td></tr>';
+        +'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send PDF to WhatsApp</button>'
+        +'<button type="button" class="receipt-download-icon" data-receipt-download="'+id+'" aria-label="Download PDF for receipt #'+number+'" title="Download PDF">'+"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"+'</button></td></tr>';
     }).join('')||'<tr><td colspan="6" class="receipts-empty">No completed receipts match your search.</td></tr>';
     const from=filtered.length?page*pageSize+1:0;
     summary.textContent='Showing '+from+'–'+(from+subset.length)+' of '+filtered.length+' completed receipts';
@@ -135,31 +136,42 @@
   }
   function htmlFor(order,items){return receiptMarkup(receiptData(order,items));}
   function textFor(order,items){return receiptText(receiptData(order,items));}
+  async function downloadPdf(order){
+    status.textContent='Generating PDF receipt…';
+    try{await I.downloadReceiptPdf(order.id,order.receipt_no);status.textContent='PDF downloaded.';}
+    catch(err){status.textContent='PDF download failed: '+err.message;}
+  }
+  async function sendPdf(order){
+    if(!confirm('Send receipt #'+order.receipt_no+' as a PDF to the saved customer phone '+order.customer_phone+'? Confirm customer consent.'))return;
+    const button=$('#receipt-whatsapp');
+    button.disabled=true;
+    status.textContent='Submitting PDF to WhatsApp Business…';
+    try{
+      const result=await I.sendReceiptPdf(order.id);
+      status.textContent=result.message||'PDF send request processed.';
+    }catch(err){status.textContent='PDF WhatsApp send failed: '+err.message}
+    finally{button.disabled=false}
+  }
   async function load(id,action){
     const order=receipts.find(o=>o.id===id&&o.status==='completed');
     if(!order){summary.textContent='Receipt not found';return;}
+    if(action==='download'){await downloadPdf(order);summary.textContent=status.textContent;return;}
+    if(action==='whatsapp'){await sendPdf(order);summary.textContent=status.textContent;return;}
     try{
-      const items=await linesFor(order);
-      const markup=htmlFor(order,items);
-      if(action==='print'){
-        $('#printed-receipt').innerHTML=markup;
-        window.print();return;
-      }
+      const items=await linesFor(order),markup=htmlFor(order,items);
+      if(action==='print'){$('#printed-receipt').innerHTML=markup;window.print();return;}
       selected=order;selectedLines=items;status.textContent='';
       $('#receipt-whatsapp-phone').value=order.customer_phone||'';
       preview.innerHTML=markup;
       $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
       dialog.showModal();
-      if(action==='whatsapp'&&!whatsappNumber(order.customer_phone)) $('#receipt-whatsapp-phone').focus();
-    }catch(err){
-      summary.textContent='Receipt #'+order.receipt_no+': '+err.message;
-    }
+    }catch(err){summary.textContent='Receipt #'+order.receipt_no+': '+err.message;}
   }
   $('#receipts-table').addEventListener('click',e=>{
-    const button=e.target.closest('button[data-receipt-view],button[data-receipt-print],button[data-receipt-whatsapp]');
+    const button=e.target.closest('button[data-receipt-view],button[data-receipt-print],button[data-receipt-whatsapp],button[data-receipt-download]');
     if(!button)return;
-    const action=button.hasAttribute('data-receipt-print')?'print':button.hasAttribute('data-receipt-whatsapp')?'whatsapp':'view';
-    const id=button.dataset.receiptPrint||button.dataset.receiptWhatsapp||button.dataset.receiptView;
+    const action=button.hasAttribute('data-receipt-download')?'download':button.hasAttribute('data-receipt-print')?'print':button.hasAttribute('data-receipt-whatsapp')?'whatsapp':'view';
+    const id=button.dataset.receiptDownload||button.dataset.receiptPrint||button.dataset.receiptWhatsapp||button.dataset.receiptView;
     void load(id,action);
   });
   search.addEventListener('input',()=>{page=0;render();});
@@ -174,27 +186,11 @@
     $('#printed-receipt').innerHTML=htmlFor(selected,selectedLines);
     window.print();
   });
-  // Share real WhatsApp messages by opening the customer chat. The staff member
-  // chooses Send inside WhatsApp; opening a wa.me link alone does NOT deliver it.
-  function whatsappNumber(raw){
-    const cleaned=String(raw||'').trim(),digits=cleaned.replace(/\D/g,'');
-    if(/^[6-9]\d{9}$/.test(digits))return '91'+digits;
-    if(/^91[6-9]\d{9}$/.test(digits))return digits;
-    if(/^0[6-9]\d{9}$/.test(digits))return '91'+digits.slice(1);
-    if(cleaned.startsWith('+')&&/^\d{8,15}$/.test(digits))return digits;
-    return '';
-  }
-  function whatsappLink(order,items,rawPhone){
-    const phone=whatsappNumber(rawPhone);
-    if(!phone)return null;
-    return 'https://wa.me/'+phone+'?text='+encodeURIComponent(textFor(order,items));
-  }
-  $('#receipt-whatsapp').addEventListener('click',()=>{
-    if(!selected)return;
-    const link=whatsappLink(selected,selectedLines,$('#receipt-whatsapp-phone').value);
-    if(!link){status.textContent='Enter a valid WhatsApp number.';$('#receipt-whatsapp-phone').focus();return;}
-    window.open(link,'_blank','noopener,noreferrer');
-    status.textContent='WhatsApp opened with the receipt ready. Press Send in WhatsApp to deliver it.';
+  $('#receipt-download').addEventListener('click',async()=>{
+    if(selected)await downloadPdf(selected);
+  });
+  $('#receipt-whatsapp').addEventListener('click',async()=>{
+    if(selected)await sendPdf(selected);
   });
   $('#receipt-copy').addEventListener('click',async()=>{
     if(!selected)return;
