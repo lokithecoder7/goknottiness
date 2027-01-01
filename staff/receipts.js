@@ -41,8 +41,8 @@
         +'<td class="receipts-row-actions">'
         +'<button type="button" class="button" data-receipt-view="'+id+'">View</button>'
         +'<button type="button" class="button" data-receipt-print="'+id+'">Print receipt</button>'
-        +'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send PDF to WhatsApp</button>'
-        +'<button type="button" class="receipt-download-icon" data-receipt-download="'+id+'" aria-label="Download PDF for receipt #'+number+'" title="Download PDF">'+"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"+'</button></td></tr>';
+        +(o.channel==='pos'?'<button type="button" class="button" data-receipt-whatsapp="'+id+'">Send PDF to WhatsApp</button>'
+        +'<button type="button" class="receipt-download-icon" data-receipt-download="'+id+'" aria-label="Download PDF for receipt #'+number+'" title="Download PDF">'+"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"+'</button>':'')+'</td></tr>';
     }).join('')||'<tr><td colspan="6" class="receipts-empty">No completed receipts match your search.</td></tr>';
     const from=filtered.length?page*pageSize+1:0;
     summary.textContent='Showing '+from+'–'+(from+subset.length)+' of '+filtered.length+' completed receipts';
@@ -155,12 +155,17 @@
   async function load(id,action){
     const order=receipts.find(o=>o.id===id&&o.status==='completed');
     if(!order){summary.textContent='Receipt not found';return;}
+    if((action==='download'||action==='whatsapp')&&order.channel!=='pos'){summary.textContent='PDF delivery is available for in-store POS receipts only.';return;}
     if(action==='download'){await downloadPdf(order);summary.textContent=status.textContent;return;}
     if(action==='whatsapp'){await sendPdf(order);summary.textContent=status.textContent;return;}
     try{
       const items=await linesFor(order),markup=htmlFor(order,items);
       if(action==='print'){$('#printed-receipt').innerHTML=markup;window.print();return;}
       selected=order;selectedLines=items;status.textContent='';
+      const isPOS=order.channel==='pos';
+      $('#receipt-whatsapp').hidden=!isPOS;
+      $('#receipt-download').hidden=!isPOS;
+      $('#receipt-whatsapp-phone').closest('.receipt-whatsapp-share').hidden=!isPOS;
       $('#receipt-whatsapp-phone').value=order.customer_phone||'';
       preview.innerHTML=markup;
       $('#receipt-dialog-title').textContent='Receipt #'+order.receipt_no;
