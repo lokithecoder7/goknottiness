@@ -110,6 +110,10 @@ async function buildPdf(order:SavedOrder,items:PurchasedItem[]):Promise<Uint8Arr
   function text(t:string,x:number,yy:number,size=10,isBold=false,color=dark){
     page.drawText(printable(t),{x,y:yy,size,font:isBold?bold:normal,color});
   }
+  function rightAligned(value:string,right:number,yy:number,size=9,isBold=false,color=dark){
+    const label=printable(value),font=isBold?bold:normal;
+    text(label,right-font.widthOfTextAtSize(label,size),yy,size,isBold,color);
+  }
   function rule(yy:number){page.drawLine({start:{x:margin,y:yy},end:{x:W-margin,y:yy},thickness:.7,color:rgb(.78,.82,.81)});}
   function firstPage(){
     page.drawRectangle({x:0,y:H-149,width:W,height:149,color:dark});
@@ -160,15 +164,15 @@ async function buildPdf(order:SavedOrder,items:PurchasedItem[]):Promise<Uint8Arr
     let yy=y;for(const line of main){text(line,margin+5,yy,10,true);yy-=13}
     for(const line of detail){text(line,margin+5,yy,8,false,grey);yy-=11}
     text(String(item.quantity),348,y,10);
-    text(money(item.price),389,y,9);
-    text(money(item.price*item.quantity),474,y,9);
+    rightAligned(money(item.price),465,y,9);
+    rightAligned(money(item.price*item.quantity),W-margin-4,y,9);
     y-=rowHeight;rule(y+7);y-=10;
   }
   if(y<150)newPage();
   const qty=items.reduce((sum,i)=>sum+i.quantity,0);
   text("Total quantity  "+qty,margin,y,10,false,grey);y-=29;
   text("GRAND TOTAL",margin,y,13,true,dark);
-  text(money(order.total_inr),388,y,13,true,dark);
+  rightAligned(money(order.total_inr),W-margin-4,y,13,true,dark);
   y-=27;text("Payment method  "+clean(order.payment_method).toUpperCase(),margin,y,10);
   for(const p of pdf.getPages()){
     p.drawLine({start:{x:margin,y:69},end:{x:W-margin,y:69},thickness:.8,color:rgb(.82,.85,.84)});
